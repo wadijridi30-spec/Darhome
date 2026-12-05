@@ -337,7 +337,7 @@ function editText(title,key,max){
 }
 const IDLE=[[0,"أبدا"],[2,"2 دقايق"],[5,"5 دقايق"],[10,"10 دقايق"],[15,"15 دقيقة"],[30,"30 دقيقة"]];
 function settings(){
-  const rows=[["style","شكل الشاشة",DarShared.styleName(true)],["city","المدينة",city()[1]],["svcat","شاشة التوقف",SVCAT_AR[DarSaver.getCat()]||""],["idle","تبدا بعد",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","شوف شاشة التوقف","ابدا"],["fmt","شكل الساعة",S.fmt==12?"12 ساعة":"24 ساعة"],["asr","حساب العصر",S.asr==2?"حنفي":"الجمهور (مالكي)"],["hadj","تعديل التاريخ الهجري",(S.hadj>0?"+":"")+S.hadj+" يوم"],["name","اسم العايلة",S.name],["msg","رسالة العايلة","تبديل"],["pins","تطبيقات الشاشة",S.pins.length+" تطبيق"],["auto","تتحل كي تشعل التلفزة",(!(TV&&TV.hasAuto&&TV.hasAuto())?"نسخة Auto":TV.autoOn()?"مفعّل":"مطفي")],["sys","إعدادات التلفزة","فتح"]];
+  const rows=[["style","شكل الشاشة",DarShared.styleName(true)],["city","المدينة",city()[1]],["svcat","شاشة التوقف",SVCAT_AR[DarSaver.getCat()]||""],["idle","تبدا بعد",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","شوف شاشة التوقف","ابدا"],["fmt","شكل الساعة",S.fmt==12?"12 ساعة":"24 ساعة"],["asr","حساب العصر",S.asr==2?"حنفي":"الجمهور (مالكي)"],["hadj","تعديل التاريخ الهجري",(S.hadj>0?"+":"")+S.hadj+" يوم"],["name","اسم العايلة",S.name],["msg","رسالة العايلة","تبديل"],["pins","تطبيقات الشاشة",S.pins.length+" تطبيق"],["gtv","شاشة Google TV","فتح"],["auto","تتحل كي تشعل التلفزة",(!(TV&&TV.hasAuto&&TV.hasAuto())?"نسخة Auto":TV.autoOn()?"مفعّل":"مطفي")],["sys","إعدادات التلفزة","فتح"]];
   openModal('<h2>الإعدادات</h2><p>كل شي يتسجّل في التلفزة.</p><div class="rows">'+rows.map(r=>'<button type="button" class="row f" data-k="'+r[0]+'">'+r[1]+"<span>"+esc(r[2])+"</span></button>").join("")+"</div>",box=>{
     box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
       if(k==="style"){closeModal();choose("شكل الشاشة","اختار الشكل اللي يعجبك.",DarShared.STYLES.map(x=>[x[0],x[2]+" · "+x[1]]),DarShared.style(),v=>{if(v!==DarShared.style())DarShared.go(v)});return}
@@ -349,6 +349,7 @@ function settings(){
       if(k==="msg"){closeModal();editText("رسالة العايلة","msg",90);return}
       if(k==="pins"){closeModal();allApps(true);return}
       if(k==="auto"){if(TV&&TV.hasAuto&&!TV.hasAuto()){toast("موجودة كان في نسخة « Dar Accueil Auto »");return}if(TV&&TV.autoStart){TV.autoStart();toast("فعّل « Dar Accueil – ouverture automatique »")}else toast("معاينة: هنا تتحل إعدادات إمكانية الوصول");return}
+      if(k==="gtv"){if(TV&&TV.stockHome){TV.stockHome()}else toast("معاينة: هنا تتحل شاشة Google TV");return}
       if(k==="sys"){if(TV){try{TV.settings()}catch(err){}}else toast("معاينة: هنا تتحل إعدادات التلفزة");return}
       if(k==="fmt")S.fmt=S.fmt==12?24:12;
       if(k==="asr")S.asr=S.asr==2?1:2;

@@ -220,6 +220,26 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Opens the TV's own home screen (Google TV), whatever button remapping is in place. */
+        @JavascriptInterface
+        public void stockHome() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    PackageManager pm = getPackageManager();
+                    Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+                    for (ResolveInfo ri : pm.queryIntentActivities(q, 0)) {
+                        String p = ri.activityInfo.packageName;
+                        if (p.equals(getPackageName()) || p.equals("com.android.settings") || p.contains("fallbackhome")) continue;
+                        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                                .setClassName(p, ri.activityInfo.name)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try { startActivity(i); return; } catch (Exception ignored) { }
+                    }
+                }
+            });
+        }
+
         /** Keeps the screen awake while the in-app screensaver is showing. */
         @JavascriptInterface
         public void keepOn(final boolean on) {

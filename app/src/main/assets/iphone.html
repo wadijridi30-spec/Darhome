@@ -404,7 +404,7 @@ function settings(){
    ["Accueil",[["style","Style de l'accueil",DarShared.styleName()],["name","Nom affiché",esc(S.name)],["msg","Message de la famille","Modifier"],["pins","Applis du Dock",S.pins.length+" applis"]]],
    ["Prière et calendrier",[["city","Ville",city()[1]],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"]]],
    ["Écran de veille",[["svcat","Animations",DarSaver.catName()],["idle","Démarrer après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Aperçu","Lancer"]]],
-   ["Système",[["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
+   ["Système",[["gtv","Écran Google TV","Ouvrir"],["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
   openModal("<h2>Réglages</h2>"+G.map(g=>'<div class="grp">'+g[0]+'</div><div class="list">'+g[1].map(r=>'<button type="button" class="row f" data-k="'+r[0]+'">'+r[1]+"<span>"+r[2]+"</span></button>").join("")+"</div>").join(""),box=>{
     box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
       if(k==="wall"){closeModal();chooseWall();return}
@@ -418,6 +418,7 @@ function settings(){
       if(k==="msg"){closeModal();editText("Message de la famille","msg",90);return}
       if(k==="pins"){closeModal();allApps(true);return}
       if(k==="auto"){if(TV&&TV.hasAuto&&!TV.hasAuto()){toast("Disponible dans la version « Dar Accueil Auto »");return}if(TV&&TV.autoStart){TV.autoStart();toast("Activez « Dar Accueil – ouverture automatique »")}else toast("Aperçu : ici s'ouvriront les réglages d'accessibilité de la TV");return}
+      if(k==="gtv"){if(TV&&TV.stockHome){TV.stockHome()}else toast("Aperçu : ici s'ouvrira l'écran Google TV");return}
       if(k==="sys"){if(TV){try{TV.settings()}catch(err){}}else toast("Aperçu : ici s'ouvriront les paramètres de la TV");return}
       if(k==="fmt")S.fmt=S.fmt==12?24:12;
       if(k==="asr")S.asr=S.asr==2?1:2;

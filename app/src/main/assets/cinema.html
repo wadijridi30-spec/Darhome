@@ -50,6 +50,7 @@ button,input{font:inherit;color:inherit}
     <span class="chip" id="prev" hidden>Aperçu</span>
     <span class="chip">0 pub</span>
     <span class="chip"><i class="dot" id="netdot"></i><span id="net">Wi-Fi</span></span>
+    <button class="chip f" id="gtvBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Google TV</button>
     <button class="chip f" id="gear" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-width="3.4" stroke-dasharray="3.1 3.2"/></svg>Réglages</button>
     <button class="chip f" id="allTop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>Toutes les applis</button>
     <button class="chip ib f" id="saverBtn" type="button" aria-label="Écran de veille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
@@ -454,7 +455,7 @@ function settings(){
   const G=[["Accueil",[["style","Style de l'accueil",DarShared.styleName()],["pins","Applis de la rangée",S.pins.length+" applis"],["wall","Fond « Ma journée »",wl().n],["name","Nom de la famille",esc(S.name)]]],
    ["Prière et calendrier",[["city","Ville",city()[1]],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"]]],
    ["Écran de veille",[["svcat","Animations",DarSaver.catName()],["idle","Démarrer après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Aperçu","Lancer"]]],
-   ["Système",[["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
+   ["Système",[["gtv","Écran Google TV","Ouvrir"],["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
   openModal("<h2>Réglages</h2>"+G.map(g=>'<div class="grp">'+g[0]+'</div><div class="list">'+g[1].map(r=>'<button type="button" class="srow f" data-k="'+r[0]+'">'+r[1]+"<span>"+r[2]+"</span></button>").join("")+"</div>").join(""),box=>{
     box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
       if(k==="wall"){closeModal();chooseWall();return}
@@ -466,6 +467,7 @@ function settings(){
       if(k==="name"){closeModal();editText("Nom de la famille","name",30);return}
       if(k==="pins"){closeModal();allApps(true);return}
       if(k==="auto"){if(TV&&TV.hasAuto&&!TV.hasAuto()){toast("Disponible dans la version « Dar Accueil Auto »");return}if(TV&&TV.autoStart){TV.autoStart();toast("Activez « Dar Accueil – ouverture automatique »")}else toast("Aperçu : ici s'ouvriront les réglages d'accessibilité de la TV");return}
+      if(k==="gtv"){if(TV&&TV.stockHome){TV.stockHome()}else toast("Aperçu : ici s'ouvrira l'écran Google TV");return}
       if(k==="sys"){if(TV){try{TV.settings()}catch(err){}}else toast("Aperçu : ici s'ouvriront les paramètres de la TV");return}
       if(k==="fmt")S.fmt=S.fmt==12?24:12;
       if(k==="asr")S.asr=S.asr==2?1:2;
@@ -522,6 +524,7 @@ let tt=0;function toast(t){const el=$("toast");el.textContent=t;el.classList.add
 $("row").addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg);else if(e.target.closest("#today")){di=(di+1)%DHIKR.length;dayLive(new Date(),true)}});
 $("rec").addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg)});
 $("gear").addEventListener("click",settings);
+$("gtvBtn").addEventListener("click",()=>{if(TV&&TV.stockHome)TV.stockHome();else toast("Aperçu : ici s'ouvrira l'écran Google TV")});
 $("allTop").addEventListener("click",()=>allApps(false));
 $("saverBtn").addEventListener("click",startSaver);
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
