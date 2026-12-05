@@ -48,6 +48,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private static final String EPG = "com.android.providers.tv.permission.READ_EPG_DATA";
+
+    // recommendations published by the apps, grouped by app, re-read at most every 5 minutes
+    private static volatile java.util.HashMap<String, JSONArray> PROGS = null;
+    private static volatile long progsAt = 0;
 
     // caches shared by all styles of the page
     private static final ConcurrentHashMap<String, String> ART = new ConcurrentHashMap<>();
@@ -99,6 +104,11 @@ public class MainActivity extends Activity {
 
         web.loadUrl("file:///android_asset/index.html");
         web.requestFocus();
+
+        // ask once for the TV programmes permission (recommendations from Netflix, YouTube, ...)
+        if (Build.VERSION.SDK_INT >= 26 && checkSelfPermission(EPG) != PackageManager.PERMISSION_GRANTED) {
+            try { requestPermissions(new String[]{EPG}, 1); } catch (Exception ignored) { }
+        }
 
         // forget the app list only when apps change
         IntentFilter f = new IntentFilter();
@@ -259,6 +269,50 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Films, series or videos that an app recommends on the TV home screen (JSON list, may be empty). */
+        @JavascriptInterface
+        public String progs(String pkg) {
+            if (Build.VERSION.SDK_INT < 26) return "[]";
+            if (PROGS == null || SystemClock.elapsedRealtime() - progsAt > 300_000) readProgs();
+            JSONArray a = PROGS == null ? null : PROGS.get(pkg);
+            return a == null ? "[]" : a.toString();
+        }
+
+        /** Turns a poster stored on the TV (content://...) into an image the page can show. */
+        @JavascriptInterface
+        public String poster(String uri) {
+            String key = "p:" + uri, c = ART.get(key);
+            if (c != null) return c;
+            String r = "";
+            try {
+                java.io.InputStream in = getContentResolver().openInputStream(android.net.Uri.parse(uri));
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = 2;
+                Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
+                if (in != null) in.close();
+                if (b != null) r = toDataUrl(new BitmapDrawable(getResources(), b), 640, 360);
+            } catch (Exception ignored) { }
+            ART.put(key, r);
+            return r;
+        }
+
+        /** Opens a recommended film or video directly in its app. */
+        @JavascriptInterface
+        public void openProg(final String intentUri, final String pkg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        Intent i = Intent.parseUri(intentUri, Intent.URI_INTENT_SCHEME);
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(i);
+                        return;
+                    } catch (Exception ignored) { }
+                    new Bridge().open(pkg);
+                }
+            });
+        }
+
         /** Opens the TV's own home screen (Google TV), whatever button remapping is in place. */
         @JavascriptInterface
         public void stockHome() {
@@ -339,6 +393,44 @@ public class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    /** Reads the preview programmes and "watch next" items that apps publish for the TV home screen. */
+    private void readProgs() {
+        java.util.HashMap<String, JSONArray> map = new java.util.HashMap<>();
+        String[] uris = {"content://android.media.tv/watch_next_program", "content://android.media.tv/preview_program"};
+        for (String u : uris) {
+            android.database.Cursor c = null;
+            try {
+                c = getContentResolver().query(android.net.Uri.parse(u), null, null, null, null);
+                if (c == null) continue;
+                int ip = c.getColumnIndex("package_name"), it = c.getColumnIndex("title"), ia = c.getColumnIndex("poster_art_uri"),
+                    ii = c.getColumnIndex("intent_uri"), id = c.getColumnIndex("short_description"), ie = c.getColumnIndex("episode_title");
+                while (c.moveToNext()) {
+                    String pkg = ip >= 0 ? c.getString(ip) : null, title = it >= 0 ? c.getString(it) : null;
+                    String art = ia >= 0 ? c.getString(ia) : null;
+                    if (pkg == null || title == null || title.isEmpty() || art == null || art.isEmpty()) continue;
+                    JSONArray a = map.get(pkg);
+                    if (a == null) { a = new JSONArray(); map.put(pkg, a); }
+                    if (a.length() >= 12) continue;
+                    JSONObject o = new JSONObject();
+                    o.put("t", title);
+                    o.put("a", art);
+                    o.put("i", ii >= 0 && c.getString(ii) != null ? c.getString(ii) : "");
+                    String sub = ie >= 0 ? c.getString(ie) : null;
+                    if (sub == null && id >= 0) sub = c.getString(id);
+                    o.put("d", sub == null ? "" : sub);
+                    o.put("w", u.contains("watch_next"));
+                    a.put(o);
+                }
+            } catch (Exception ignored) {
+                // no permission or no data: simply no recommendations
+            } finally {
+                if (c != null) c.close();
+            }
+        }
+        PROGS = map;
+        progsAt = SystemClock.elapsedRealtime();
     }
 
     private static String toDataUrl(Drawable d, int maxW, int maxH) {

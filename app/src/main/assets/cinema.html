@@ -88,6 +88,11 @@ button,input{font:inherit;color:inherit}
 .hero .hc{position:absolute;left:2.2rem;right:2.2rem;bottom:1.8rem;display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}
 .hero .hc b{font-size:2.6rem;font-weight:800;line-height:1.1}
 .hero .hc span{font-size:1.25rem;color:#ffffffcc}
+.hero.prog.f:focus{transform:scale(1.03);box-shadow:0 0 0 .3rem #fff,0 2.4rem 5rem -2rem #000}
+.hero .pt{font-size:1.15rem;font-weight:600;color:#ffffffcc}
+.pdots{position:absolute;right:2.2rem;top:1.6rem;display:flex;gap:.4rem}
+.pdots i{width:.6rem;height:.6rem;border-radius:50%;background:#ffffff66}.pdots i.on{width:1.6rem;border-radius:99rem;background:#fff}
+#bgA.raw,#bgB.raw{filter:blur(24px) brightness(.7)}
 .play{display:grid;place-items:center;width:4.6rem;height:4.6rem;border-radius:50%;background:#fff;color:#111;flex:none}
 .play svg{width:2rem;height:2rem;margin-left:.3rem}
 .hero .hc .play{color:#111}
@@ -376,6 +381,7 @@ function openApp(pkg){
 let cur="",bgFlip=false,heroT=0;
 function setBg(src){
   const a=$(bgFlip?"bgA":"bgB"),b=$(bgFlip?"bgB":"bgA");bgFlip=!bgFlip;
+  a.classList.toggle("raw",!!src&&!/^data:image\/png;base64,.{0,3000}$/.test(src)&&src.length>3000);
   if(!src){a.classList.remove("on");b.classList.remove("on");return}
   a.onload=()=>{a.classList.add("on");b.classList.remove("on")};a.src=src;
 }
@@ -395,7 +401,36 @@ function hero(soft){
   H.style.background=r.col||a.c||"";
   H.innerHTML=(r.ban?'<img class="hb" alt="" src="'+r.ban+'">':r.ico?'<img class="hi" alt="" src="'+r.ico+'">':"")+'<div class="hg"></div><div class="hc"><div><b>'+esc(a.label)+'</b><br><span>Application installée</span></div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>';
   const src=r.ban||r.ico;if(src)blurUrl(src,setBg);else setBg("");
+  H.classList.remove("f","prog");H.removeAttribute("tabindex");clearInterval(PR.t);
+  const pkg=cur;setTimeout(()=>showProgs(pkg),180);
 }
+
+// ---------- recommendations from the apps (Netflix, YouTube, ...) shown in the big card ----------
+const PR={t:0,list:[],i:0,pkg:"",cache:{}};
+function progsOf(pkg){
+  const c=PR.cache[pkg];if(c&&Date.now()-c.at<300000)return c.list;
+  let list=[];
+  if(TV&&TV.progs){try{list=JSON.parse(TV.progs(pkg))}catch(e){list=[]}}
+  else{const a=APPS.find(x=>x.pkg===pkg);if(a&&/^(nf|yt|sh|pv)$/.test(pkg))list=SAMPLEPROG(a)} // preview only
+  PR.cache[pkg]={at:Date.now(),list};return list;
+}
+function posterSrc(u){if(/^https?:|^data:/.test(u))return u;if(TV&&TV.poster){try{return TV.poster(u)||""}catch(e){}}return""}
+function showProgs(pkg){
+  if(cur!==pkg)return;const list=progsOf(pkg).filter(x=>x.a);if(!list.length)return;
+  const a=APPS.find(x=>x.pkg===pkg),H=$("hero");PR.list=list;PR.i=0;PR.pkg=pkg;
+  H.classList.add("f","prog");H.setAttribute("tabindex","0");
+  $("ttlSub").innerHTML="Recommandé par <b>"+esc(a?a.label:"")+"</b> · <b>▲</b> puis <b>OK</b> pour regarder";
+  drawProg();clearInterval(PR.t);if(list.length>1)PR.t=setInterval(()=>{if(cur!==PR.pkg||SV.on){clearInterval(PR.t);return}PR.i=(PR.i+1)%PR.list.length;drawProg()},7000);
+}
+function drawProg(){
+  const H=$("hero"),p=PR.list[PR.i],src=posterSrc(p.a),a=APPS.find(x=>x.pkg===PR.pkg);if(!src)return;
+  H.innerHTML='<img class="hb pv" alt="" src="'+esc(src)+'"><div class="hg"></div><div class="hc"><div><span class="pt">'+(p.w?"Reprendre · ":"")+esc(a?a.label:"")+'</span><br><b>'+esc(p.t)+"</b>"+(p.d?'<br><span>'+esc(p.d.slice(0,80))+"</span>":"")+'</div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>'+
+    (PR.list.length>1?'<div class="pdots">'+PR.list.map((x,k)=>'<i class="'+(k===PR.i?"on":"")+'"></i>').join("")+"</div>":"");
+  setBg(src);
+}
+function openProg(){const p=PR.list[PR.i];if(!p)return;if(TV&&TV.openProg)TV.openProg(p.i||"",PR.pkg);else toast("Aperçu : ici s'ouvrira « "+p.t+" »")}
+function SAMPLEPROG(a){const mk=(t,d,h)=>{const c=document.createElement("canvas");c.width=640;c.height=360;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,640,360);g.addColorStop(0,"hsl("+h+" 60% 30%)");g.addColorStop(1,"#08080c");x.fillStyle=g;x.fillRect(0,0,640,360);return{t,d,a:c.toDataURL(),i:"",w:false}};
+  return[mk("Film recommandé","Exemple : affiche fournie par "+a.label,10),mk("Série du moment","Saison 1 · Exemple",200),mk("À découvrir","Exemple",280)]}
 function dayLive(now,full){
   const D=$("day");if(!D)return;
   $("ttlSub").innerHTML=NEXT.d?"<b>"+NEXT.n+"</b> "+leftTxt(NEXT.left)+" · "+city()[1]:"";
@@ -498,8 +533,9 @@ function move(dir){
   if(!list.includes(c)){if(list[0])list[0].focus();return}
   const a=c.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
   for(const e of list){if(e===c)continue;const b=e.getBoundingClientRect(),dx=b.left+b.width/2-ax,dy=b.top+b.height/2-ay;let p,s;
-    if(dir==="L"){if(dx>-4)continue;p=-dx;s=Math.abs(dy)}else if(dir==="R"){if(dx<4)continue;p=dx;s=Math.abs(dy)}
-    else if(dir==="U"){if(dy>-4)continue;p=-dy;s=Math.abs(dx)}else{if(dy<4)continue;p=dy;s=Math.abs(dx)}
+    const ox=Math.max(0,b.left-ax,ax-b.right),oy=Math.max(0,b.top-ay,ay-b.bottom); // side distance to the target box, so big boxes are easy to reach
+    if(dir==="L"){if(dx>-4)continue;p=-dx;s=oy}else if(dir==="R"){if(dx<4)continue;p=dx;s=oy}
+    else if(dir==="U"){if(dy>-4)continue;p=-dy;s=ox}else{if(dy<4)continue;p=dy;s=ox}
     const sc=p+s*3;if(sc<bs){bs=sc;best=e}}
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:best.classList.contains("card")&&!isOpen()?"center":"nearest"})}
 }
@@ -514,6 +550,7 @@ document.addEventListener("keydown",e=>{
   const k=e.key,inInput=document.activeElement&&document.activeElement.tagName==="INPUT";
   const map={ArrowLeft:"L",ArrowRight:"R",ArrowUp:"U",ArrowDown:"D"};
   if(map[k]){if(inInput&&(k==="ArrowLeft"||k==="ArrowRight"))return;e.preventDefault();move(map[k]);return}
+  if((k==="Enter"||k===" ")&&document.activeElement&&document.activeElement.id==="hero"){e.preventDefault();openProg();return}
   if(k==="Escape"||k==="GoBack"||(k==="Backspace"&&!inInput)){e.preventDefault();window.darBack()}
 },true);
 addEventListener("pointerdown",()=>{idleAt=Date.now()});
@@ -524,6 +561,7 @@ let di=Math.floor(Math.random()*DHIKR.length);
 setInterval(()=>{di=(di+1)%DHIKR.length;if(cur==="today")dayLive(new Date(),true)},45000);
 let tt=0;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2600)}
 $("row").addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg);else if(e.target.closest("#today")){di=(di+1)%DHIKR.length;dayLive(new Date(),true)}});
+$("hero").addEventListener("click",()=>{if($("hero").classList.contains("prog"))openProg()});
 $("rec").addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg)});
 $("gear").addEventListener("click",settings);
 $("gtvBtn").addEventListener("click",()=>{if(TV&&TV.stockHome)TV.stockHome();else toast("Aperçu : ici s'ouvrira l'écran Google TV")});

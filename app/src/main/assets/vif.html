@@ -402,8 +402,9 @@ function move(dir){
   if(!list.includes(cur)){if(list[0])list[0].focus();return}
   const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
   for(const e of list){if(e===cur)continue;const b=e.getBoundingClientRect(),dx=b.left+b.width/2-ax,dy=b.top+b.height/2-ay;let p,s;
-    if(dir==="L"){if(dx>-4)continue;p=-dx;s=Math.abs(dy)}else if(dir==="R"){if(dx<4)continue;p=dx;s=Math.abs(dy)}
-    else if(dir==="U"){if(dy>-4)continue;p=-dy;s=Math.abs(dx)}else{if(dy<4)continue;p=dy;s=Math.abs(dx)}
+    const ox=Math.max(0,b.left-ax,ax-b.right),oy=Math.max(0,b.top-ay,ay-b.bottom); // side distance to the target box, so big boxes are easy to reach
+    if(dir==="L"){if(dx>-4)continue;p=-dx;s=oy}else if(dir==="R"){if(dx<4)continue;p=dx;s=oy}
+    else if(dir==="U"){if(dy>-4)continue;p=-dy;s=ox}else{if(dy<4)continue;p=dy;s=ox}
     const sc=p+s*3;if(sc<bs){bs=sc;best=e}}
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest"})}
 }
