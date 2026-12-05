@@ -19,9 +19,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
       - name: Build
         run: |
+          # the GitHub runner already has the Android SDK
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x ./gradlew
           ./gradlew assembleDebug --no-daemon
       - name: Publish
