@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Dar Accueil</string>
+    <string name="auto_name">Dar Accueil – ouverture automatique</string>
+    <string name="auto_desc">Ouvre Dar Accueil quand la TV s\'allume ou quand vous appuyez sur Accueil. Ce service ne lit rien à l\'écran.</string>
 </resources>

@@ -232,6 +232,32 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Is the "open automatically" service switched on? */
+        @JavascriptInterface
+        public boolean autoOn() {
+            try {
+                String on = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+                return on != null && on.contains(getPackageName() + "/");
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Opens the TV's accessibility settings, where the service is switched on. */
+        @JavascriptInterface
+        public void autoStart() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception e) {
+                        try { startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { }
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public void settings() {
             runOnUiThread(new Runnable() {

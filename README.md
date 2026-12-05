@@ -38,7 +38,7 @@ El medina, el format, el 3asr, les apps w el veille yetsajjlou marra wa7da l'kol
 ## Kifech tsobbou 3al télé
 1. **7ott el APK fel télé:** b clé USB, wala b app « Send Files to TV » men tilifounek.
 2. **Sobbou:** a3ti autorisation « sources inconnues » lel app elli tsobb biha, w ba3d ma tkammel rajja3ha OFF.
-3. **Bouton Home:** sobb **Button Mapper** w 5allih y7ell « Dar Accueil ».
+3. **Bech tet7al wa7adha ki tchaal el télé:** fi Réglages → « Ouvrir au démarrage », a5tar « Dar Accueil – ouverture automatique » w activih. Ken el bouton gris, emchi l Paramètres → Applications → Dar Accueil → « Autoriser les paramètres restreints », w 3awed.
 
 ## Écran de veille mta3 Android
 El APK fih zeda « Dar — Écran de veille ». Ken el télé t5allik t5ayyer: Paramètres → Système → Écran de veille. Fi Google TV barcha marrat el choix hedha mich mawjoud. Ken ta3ref ADB, tnajjem t7ottou b:
