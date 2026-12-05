@@ -214,7 +214,7 @@ const WALLS={
 
 const SAMPLE=[["yt","YouTube","#d4211a"],["nf","Netflix","#b20710"],["sh","Shahid","#0f9d6b"],["pv","Prime Video","#1a74d6"],["dp","Disney+","#1b3a9e"],["osn","OSN+","#3a3a46"],["iq","iQIYI","#16a34a"],["sp","Spotify","#1a9e50"],["tv","Xiaomi TV+","#e8632b"],["ps","Play Store","#2b6de0"],["br","Navigateur","#3a6fd8"]].map(a=>({pkg:a[0],label:a[1],c:a[2]}));
 
-let S={city:"tunis",fmt:24,asr:1,hadj:0,name:"la famille",msg:"Bonne soirée à tous, n'oubliez pas la prière du vendredi",pins:[],recent:[],wall:"nuit",idle:5,hpics:"app",hpv:2};
+let S={city:"tunis",fmt:24,asr:1,hadj:0,name:"la famille",msg:"Bonne soirée à tous, n'oubliez pas la prière du vendredi",pins:[],recent:[],wall:"nuit",idle:5,hpics:"app",hpv:2,tmdb:"",ytkey:""};
 try{const o=JSON.parse(localStorage.getItem("dar4")||"{}");Object.assign(S,o);if(o.hpv!==2){S.hpics="app";S.hpv=2}}catch(e){}
 DarShared.load(S);
 const save=()=>{try{localStorage.setItem("dar4",JSON.stringify(S))}catch(e){}DarShared.save(S)};
@@ -409,7 +409,7 @@ function hero(soft){
   H.innerHTML=(r.ban?'<img class="hb" alt="" src="'+r.ban+'">':r.ico?'<img class="hi" alt="" src="'+r.ico+'">':"")+'<div class="hg"></div><div class="hc"><div><b>'+esc(a.label)+'</b><br><span>Application installée</span></div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>';
   const src=r.ban||r.ico;if(src)blurUrl(src,setBg);else setBg("");
   H.classList.remove("f","prog","amb");H.removeAttribute("tabindex");clearInterval(PR.t);clearInterval(AM.t);
-  const pkg=cur;setTimeout(()=>{showProgs(pkg);ambiance(pkg)},180);
+  const pkg=cur;setTimeout(()=>{showProgs(pkg);ambiance(pkg);showNews(pkg)},180);
 }
 
 // ---------- real photos (nature, space & cities, cars) turning behind the app logo in the big card ----------
@@ -461,18 +461,54 @@ function progsOf(pkg){
   PR.cache[pkg]={at:Date.now(),list};return list;
 }
 function posterSrc(u){if(/^https?:|^data:/.test(u))return u;if(TV&&TV.poster){try{return TV.poster(u)||""}catch(e){}}return""}
-function showProgs(pkg){
-  if(cur!==pkg)return;const list=progsOf(pkg).filter(x=>x.a);if(!list.length)return;
+function showProgs(pkg,given,label){
+  if(cur!==pkg)return;const list=(given||progsOf(pkg)).filter(x=>x.a);if(!list.length)return;
+  if(!given&&PR.pkg===pkg&&PR.news)return;PR.news=!!given;
   const a=APPS.find(x=>x.pkg===pkg),H=$("hero");PR.list=list;PR.i=0;PR.pkg=pkg;clearInterval(AM.t);H.classList.remove("amb");
   H.classList.add("f","prog");H.setAttribute("tabindex","0");
-  $("ttlSub").innerHTML="Recommandé par <b>"+esc(a?a.label:"")+"</b> · <b>▲</b> puis <b>OK</b> pour regarder";
+  $("ttlSub").innerHTML=(label||"Recommandé par <b>"+esc(a?a.label:"")+"</b>")+" · <b>▲</b> puis <b>OK</b> pour regarder";
   drawProg();clearInterval(PR.t);if(list.length>1)PR.t=setInterval(()=>{if(cur!==PR.pkg||SV.on){clearInterval(PR.t);return}PR.i=(PR.i+1)%PR.list.length;drawProg()},7000);
 }
 function drawProg(){
   const H=$("hero"),p=PR.list[PR.i],src=posterSrc(p.a),a=APPS.find(x=>x.pkg===PR.pkg);if(!src)return;
-  H.innerHTML='<img class="hb pv" alt="" src="'+esc(src)+'"><div class="hg"></div><div class="hc"><div><span class="pt">'+(p.w?"Reprendre · ":"")+esc(a?a.label:"")+'</span><br><b>'+esc(p.t)+"</b>"+(p.d?'<br><span>'+esc(p.d.slice(0,80))+"</span>":"")+'</div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>'+
-    (PR.list.length>1?'<div class="pdots">'+PR.list.map((x,k)=>'<i class="'+(k===PR.i?"on":"")+'"></i>').join("")+"</div>":"");
+  H.innerHTML='<img class="hb pv" alt="" src="'+esc(src)+'"'+(p.f?' data-f="'+esc(p.f)+'" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=\'\'}"':"")+'><div class="hg"></div><div class="hc"><div><span class="pt">'+(p.w?"Reprendre · ":"")+esc(a?a.label:"")+'</span><br><b>'+esc(p.t)+"</b>"+(p.d?'<br><span>'+esc(p.d.slice(0,90))+"</span>":"")+'</div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>'+
+    (p.s?'<div class="acr" style="top:auto;bottom:.6rem">'+esc(p.s)+"</div>":"")+(PR.list.length>1?'<div class="pdots">'+PR.list.map((x,k)=>'<i class="'+(k===PR.i?"on":"")+'"></i>').join("")+"</div>":"");
   setBg(src);
+}
+// ---------- what is new right now: films & series of the streaming app (TMDB), trending videos (YouTube) ----------
+const STREAMS=[[/netflix/,8],[/amazonvideo|prime ?video/,119],[/disney/,337],[/shahid/,1715],[/apple ?tv|com\.apple\.atve/,350]];
+const INV=["https://inv.nadeko.net","https://invidious.nerdvpn.de","https://yewtu.be","https://invidious.f5.si"];
+function getJ(u){return fetch(u).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})}
+function tmdbKey(){return S.tmdb||window.DAR_TMDB||""}
+function newsKind(a){const s=((a.pkg||"")+" "+(a.label||"")).toLowerCase();
+  if(/youtube/.test(s))return["yt"];const st=STREAMS.find(x=>x[0].test(s));return st?["tm",st[1]]:null}
+function newsFor(pkg){
+  const a=APPS.find(x=>x.pkg===pkg),k=a&&newsKind(a);if(!k)return Promise.resolve([]);
+  if(k[0]==="tm"&&!tmdbKey())return Promise.resolve([]);
+  const ck="darnw_"+k.join("_");let c=null;try{c=JSON.parse(localStorage.getItem(ck)||"null")}catch(e){}
+  if(c&&c.list&&c.list.length&&Date.now()-c.at<3*3600e3)return Promise.resolve(c.list);
+  const p=(k[0]==="yt"?ytTrending(pkg):tmdbNew(k[1])).then(list=>{list=list.slice(0,12);if(list.length)try{localStorage.setItem(ck,JSON.stringify({at:Date.now(),list}))}catch(e){}return list});
+  return c&&c.list&&c.list.length?(p.catch(()=>{}),Promise.resolve(c.list)):p.catch(()=>[]);
+}
+function tmdbNew(prov){
+  const key=tmdbKey(),since=new Date(Date.now()-300*864e5).toISOString().slice(0,10);
+  const q=(type,reg)=>getJ("https://api.themoviedb.org/3/discover/"+type+"?api_key="+encodeURIComponent(key)+"&language=fr-FR&sort_by=popularity.desc&with_watch_providers="+prov+"&watch_region="+reg+"&with_watch_monetization_types=flatrate&"+(type==="tv"?"first_air_date.gte=":"primary_release_date.gte=")+since)
+    .then(j=>(j.results||[]).filter(x=>x.backdrop_path).map(x=>({t:x.title||x.name,d:((x.release_date||x.first_air_date||"").slice(0,4)+(type==="tv"?" · Série":" · Film")+(x.overview?" · "+x.overview:"")),a:"https://image.tmdb.org/t/p/w1280"+x.backdrop_path,i:"",w:false,s:"Source : TMDB",p:x.popularity||0}))).catch(()=>[]);
+  const both=reg=>Promise.all([q("tv",reg),q("movie",reg)]).then(([t,m])=>{const out=[];for(let i=0;i<Math.max(t.length,m.length);i++){if(t[i])out.push(t[i]);if(m[i])out.push(m[i])}return out});
+  return both("TN").then(l=>l.length>=5?l:both("FR"));
+}
+function ytTrending(pkg){
+  const mk=v=>({t:v.t,d:v.c?"Chaîne : "+v.c:"",a:"https://i.ytimg.com/vi/"+v.id+"/maxresdefault.jpg",f:"https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg",
+    i:"intent://www.youtube.com/watch?v="+v.id+"#Intent;scheme=https;action=android.intent.action.VIEW;package="+pkg+";end",w:false,s:"Tendances YouTube"});
+  if(S.ytkey)return getJ("https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&regionCode=TN&maxResults=15&key="+encodeURIComponent(S.ytkey))
+    .then(j=>(j.items||[]).map(x=>mk({id:x.id,t:x.snippet.title,c:x.snippet.channelTitle})));
+  let i=0;const next=()=>i>=INV.length?Promise.resolve([]):getJ(INV[i++]+"/api/v1/trending?region=TN").then(j=>{if(!Array.isArray(j)||!j.length)throw 0;
+    return j.filter(v=>v.videoId&&!(v.lengthSeconds<60)).slice(0,15).map(v=>mk({id:v.videoId,t:v.title,c:v.author}))}).catch(next);
+  return next();
+}
+function showNews(pkg){
+  newsFor(pkg).then(list=>{if(cur!==pkg||!list.length)return;const a=APPS.find(x=>x.pkg===pkg);
+    showProgs(pkg,list,/youtube/i.test(a?a.pkg+a.label:"")?"<b>Tendances</b> sur YouTube":"<b>Nouveautés</b> sur "+esc(a?a.label:""))}).catch(()=>{});
 }
 function openProg(){const p=PR.list[PR.i];if(!p)return;if(TV&&TV.openProg)TV.openProg(p.i||"",PR.pkg);else toast("Aperçu : ici s'ouvrira « "+p.t+" »")}
 function recoInfo(){if(!(TV&&TV.progsInfo))return null;try{return JSON.parse(TV.progsInfo())}catch(e){return null}}
@@ -540,7 +576,7 @@ function settings(){
   const G=[["Accueil",[["style","Style de l'accueil",DarShared.styleName()],["pins","Applis de la rangée",S.pins.length+" applis"],["wall","Fond « Ma journée »",wl().n],["name","Nom de la famille",esc(S.name)]]],
    ["Prière et calendrier",[["city","Ville",city()[1]],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"]]],
    ["Écran de veille",[["svcat","Animations",DarSaver.catName()],["idle","Démarrer après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Aperçu","Lancer"]]],
-   ["Système",[["hpics","Photos de la grande carte",(HPICS.find(x=>x[0]===S.hpics)||HPICS[0])[1]],["gtv","Écran Google TV","Ouvrir"],["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
+   ["Système",[["tmdb","Nouveautés Netflix, Prime…",tmdbKey()?"Activées":"Clé TMDB à ajouter"],["ytkey","Tendances YouTube",S.ytkey?"Clé YouTube":"Automatique"],["hpics","Photos de la grande carte",(HPICS.find(x=>x[0]===S.hpics)||HPICS[0])[1]],["gtv","Écran Google TV","Ouvrir"],["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
   openModal("<h2>Réglages</h2>"+G.map(g=>'<div class="grp">'+g[0]+'</div><div class="list">'+g[1].map(r=>'<button type="button" class="srow f" data-k="'+r[0]+'">'+r[1]+"<span>"+r[2]+"</span></button>").join("")+"</div>").join(""),box=>{
     box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
       if(k==="wall"){closeModal();chooseWall();return}
@@ -552,6 +588,8 @@ function settings(){
       if(k==="name"){closeModal();editText("Nom de la famille","name",30);return}
       if(k==="pins"){closeModal();allApps(true);return}
       if(k==="auto"){if(TV&&TV.hasAuto&&!TV.hasAuto()){toast("Disponible dans la version « Dar Accueil Auto »");return}if(TV&&TV.autoStart){TV.autoStart();toast("Activez « Dar Accueil – ouverture automatique »")}else toast("Aperçu : ici s'ouvriront les réglages d'accessibilité de la TV");return}
+      if(k==="tmdb"){closeModal();editText("Clé API TMDB (gratuite)","tmdb",80);return}
+      if(k==="ytkey"){closeModal();editText("Clé YouTube (facultative)","ytkey",80);return}
       if(k==="hpics"){closeModal();choose("Photos de la grande carte","Vraies photos qui défilent derrière le logo de l'appli sélectionnée.",HPICS,S.hpics,v=>{S.hpics=v;save();if(cur&&cur!=="today")hero(false)});return}
       if(k==="recos"){const i=recoInfo();if(i&&i.perm===false){TV.askProgs();toast("Acceptez « chaînes et programmes TV »")}else{PR.cache={};toast(recoDetail())}return}
       if(k==="gtv"){if(TV&&TV.stockHome){TV.stockHome()}else toast("Aperçu : ici s'ouvrira l'écran Google TV");return}
