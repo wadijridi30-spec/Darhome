@@ -429,6 +429,10 @@ function drawProg(){
   setBg(src);
 }
 function openProg(){const p=PR.list[PR.i];if(!p)return;if(TV&&TV.openProg)TV.openProg(p.i||"",PR.pkg);else toast("Aperçu : ici s'ouvrira « "+p.t+" »")}
+function recoInfo(){if(!(TV&&TV.progsInfo))return null;try{return JSON.parse(TV.progsInfo())}catch(e){return null}}
+function recoTxt(){const i=recoInfo();if(!i)return"Aperçu";if(i.perm===false)return"Autorisation à donner";const n=Object.values(i.apps||{}).reduce((x,y)=>x+y,0);return n?n+" trouvées":"Aucune trouvée"}
+function recoDetail(){const i=recoInfo();if(!i)return"Aperçu";const e=Object.entries(i.apps||{});if(!e.length)return"Aucune appli ne publie de recommandations pour l'instant";
+  return e.map(([p,n])=>{const a=APPS.find(x=>x.pkg===p);return(a?a.label:p)+" : "+n}).join(" · ")}
 function SAMPLEPROG(a){const mk=(t,d,h)=>{const c=document.createElement("canvas");c.width=640;c.height=360;const x=c.getContext("2d"),g=x.createLinearGradient(0,0,640,360);g.addColorStop(0,"hsl("+h+" 60% 30%)");g.addColorStop(1,"#08080c");x.fillStyle=g;x.fillRect(0,0,640,360);return{t,d,a:c.toDataURL(),i:"",w:false}};
   return[mk("Film recommandé","Exemple : affiche fournie par "+a.label,10),mk("Série du moment","Saison 1 · Exemple",200),mk("À découvrir","Exemple",280)]}
 function dayLive(now,full){
@@ -490,7 +494,7 @@ function settings(){
   const G=[["Accueil",[["style","Style de l'accueil",DarShared.styleName()],["pins","Applis de la rangée",S.pins.length+" applis"],["wall","Fond « Ma journée »",wl().n],["name","Nom de la famille",esc(S.name)]]],
    ["Prière et calendrier",[["city","Ville",city()[1]],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"]]],
    ["Écran de veille",[["svcat","Animations",DarSaver.catName()],["idle","Démarrer après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Aperçu","Lancer"]]],
-   ["Système",[["gtv","Écran Google TV","Ouvrir"],["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
+   ["Système",[["recos","Recommandations des applis",recoTxt()],["gtv","Écran Google TV","Ouvrir"],["auto","Ouvrir au démarrage de la TV",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]]]];
   openModal("<h2>Réglages</h2>"+G.map(g=>'<div class="grp">'+g[0]+'</div><div class="list">'+g[1].map(r=>'<button type="button" class="srow f" data-k="'+r[0]+'">'+r[1]+"<span>"+r[2]+"</span></button>").join("")+"</div>").join(""),box=>{
     box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
       if(k==="wall"){closeModal();chooseWall();return}
@@ -502,6 +506,7 @@ function settings(){
       if(k==="name"){closeModal();editText("Nom de la famille","name",30);return}
       if(k==="pins"){closeModal();allApps(true);return}
       if(k==="auto"){if(TV&&TV.hasAuto&&!TV.hasAuto()){toast("Disponible dans la version « Dar Accueil Auto »");return}if(TV&&TV.autoStart){TV.autoStart();toast("Activez « Dar Accueil – ouverture automatique »")}else toast("Aperçu : ici s'ouvriront les réglages d'accessibilité de la TV");return}
+      if(k==="recos"){const i=recoInfo();if(i&&i.perm===false){TV.askProgs();toast("Acceptez « chaînes et programmes TV »")}else{PR.cache={};toast(recoDetail())}return}
       if(k==="gtv"){if(TV&&TV.stockHome){TV.stockHome()}else toast("Aperçu : ici s'ouvrira l'écran Google TV");return}
       if(k==="sys"){if(TV){try{TV.settings()}catch(err){}}else toast("Aperçu : ici s'ouvriront les paramètres de la TV");return}
       if(k==="fmt")S.fmt=S.fmt==12?24:12;

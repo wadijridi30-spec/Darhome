@@ -278,6 +278,34 @@ public class MainActivity extends Activity {
             return a == null ? "[]" : a.toString();
         }
 
+        /** What the recommendations reader can see: permission granted, and how many items per app. */
+        @JavascriptInterface
+        public String progsInfo() {
+            try {
+                JSONObject o = new JSONObject();
+                boolean perm = Build.VERSION.SDK_INT < 23 || checkSelfPermission(EPG) == PackageManager.PERMISSION_GRANTED;
+                o.put("perm", perm);
+                if (Build.VERSION.SDK_INT >= 26) readProgs();
+                JSONObject per = new JSONObject();
+                if (PROGS != null) for (java.util.Map.Entry<String, JSONArray> e : PROGS.entrySet()) per.put(e.getKey(), e.getValue().length());
+                o.put("apps", per);
+                return o.toString();
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
+
+        /** Asks again for the TV programmes permission. */
+        @JavascriptInterface
+        public void askProgs() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (Build.VERSION.SDK_INT >= 23) try { requestPermissions(new String[]{EPG}, 1); } catch (Exception ignored) { }
+                }
+            });
+        }
+
         /** Turns a poster stored on the TV (content://...) into an image the page can show. */
         @JavascriptInterface
         public String poster(String uri) {
