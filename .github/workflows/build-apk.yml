@@ -1,5 +1,7 @@
 # Builds the APK on GitHub's servers (no PC needed) and publishes it as a release,
-# so the TV can download it from: https://github.com/<user>/<repo>/releases/latest/download/app-debug.apk
+# so the TV can download it from:
+#   simple version: https://github.com/<user>/<repo>/releases/latest/download/app-debug.apk
+#   auto version:   https://github.com/<user>/<repo>/releases/latest/download/app-auto.apk
 name: Build APK
 
 on:
@@ -24,11 +26,16 @@ jobs:
           # the GitHub runner already has the Android SDK
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleSimpleDebug assembleAutoDebug --no-daemon
+          mkdir -p out
+          cp app/build/outputs/apk/simple/debug/*.apk out/app-debug.apk
+          cp app/build/outputs/apk/auto/debug/*.apk out/app-auto.apk
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Dar Accueil 1.0.${{ github.run_number }}
           make_latest: true
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            out/app-debug.apk
+            out/app-auto.apk

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Extra part of the "auto" version: opens Dar Accueil when the TV's own home screen appears. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Opens Dar Accueil when the TV's own home screen appears -->
+        <service
+            android:name=".DarAutoStart"
+            android:exported="true"
+            android:label="@string/auto_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/dar_autostart" />
+        </service>
+    </application>
+</manifest>

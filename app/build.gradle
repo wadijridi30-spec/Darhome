@@ -33,6 +33,13 @@ android {
         }
     }
 
+    // two versions: "simple" (installs everywhere) and "auto" (opens by itself, needs accessibility)
+    flavorDimensions "kind"
+    productFlavors {
+        simple { dimension "kind" }
+        auto { dimension "kind"; versionNameSuffix "-auto" }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

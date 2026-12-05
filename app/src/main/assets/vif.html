@@ -360,7 +360,7 @@ function editText(title,key,max){
 const IDLE=[[0,"Jamais"],[2,"2 min"],[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"]];
 function settings(){
   const t=th(),sw='<b class="sw"><i style="background:'+t.a+'"></i><i style="background:'+t.b+'"></i><i style="background:'+t.c+'"></i></b> '+t.n;
-  const rows=[["style","Style de l'accueil",esc(DarShared.styleName())],["theme","Couleurs",sw],["city","Ville",esc(city()[1])],["svcat","Écran de veille",esc(DarSaver.catName())],["idle","Veille après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Voir l'écran de veille","Lancer"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["name","Nom affiché",esc(S.name)],["msg","Message de la famille","Modifier"],["pins","Applis de l'accueil",S.pins.length+" applis"],["auto","Ouvrir au démarrage",(TV&&TV.autoOn&&TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]];
+  const rows=[["style","Style de l'accueil",esc(DarShared.styleName())],["theme","Couleurs",sw],["city","Ville",esc(city()[1])],["svcat","Écran de veille",esc(DarSaver.catName())],["idle","Veille après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Voir l'écran de veille","Lancer"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["name","Nom affiché",esc(S.name)],["msg","Message de la famille","Modifier"],["pins","Applis de l'accueil",S.pins.length+" applis"],["auto","Ouvrir au démarrage",(!(TV&&TV.hasAuto&&TV.hasAuto())?"Version Auto":TV.autoOn()?"Activé":"Désactivé")],["sys","Paramètres de la TV","Ouvrir"]];
   openModal('<h2>Paramètres</h2><p>Tout est enregistré sur la TV.</p><div class="rows">'+rows.map(r=>'<button type="button" class="row f" data-k="'+r[0]+'">'+r[1]+"<span>"+r[2]+"</span></button>").join("")+"</div>",box=>{
     box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
       if(k==="style"){closeModal();choose("Style de l'accueil","Choisissez l'apparence de l'écran d'accueil.",DarShared.STYLES.map(x=>[x[0],x[1]]),DarShared.style(),v=>{if(v!==DarShared.style())DarShared.go(v)});return}
@@ -372,7 +372,7 @@ function settings(){
       if(k==="name"){closeModal();editText("Nom affiché","name",30);return}
       if(k==="msg"){closeModal();editText("Message de la famille","msg",90);return}
       if(k==="pins"){closeModal();allApps(true);return}
-      if(k==="auto"){if(TV&&TV.autoStart){TV.autoStart();toast("Activez « Dar Accueil – ouverture automatique »")}else toast("Aperçu : ici s'ouvriront les réglages d'accessibilité de la TV");return}
+      if(k==="auto"){if(TV&&TV.hasAuto&&!TV.hasAuto()){toast("Disponible dans la version « Dar Accueil Auto »");return}if(TV&&TV.autoStart){TV.autoStart();toast("Activez « Dar Accueil – ouverture automatique »")}else toast("Aperçu : ici s'ouvriront les réglages d'accessibilité de la TV");return}
       if(k==="sys"){if(TV){try{TV.settings()}catch(err){}}else toast("Aperçu : ici s'ouvriront les paramètres de la TV");return}
       if(k==="fmt")S.fmt=S.fmt==12?24:12;
       if(k==="asr")S.asr=S.asr==2?1:2;

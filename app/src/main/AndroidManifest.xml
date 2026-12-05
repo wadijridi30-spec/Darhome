@@ -45,20 +45,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Opens Dar Accueil when the TV's own home screen appears -->
-        <service
-            android:name=".DarAutoStart"
-            android:exported="true"
-            android:label="@string/auto_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/dar_autostart" />
-        </service>
-
         <!-- System screensaver (Daydream) with the same animated scenes -->
         <service
             android:name=".DarDream"

@@ -232,6 +232,17 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Does this version include the "open automatically" service? (only the "auto" version) */
+        @JavascriptInterface
+        public boolean hasAuto() {
+            try {
+                getPackageManager().getServiceInfo(new android.content.ComponentName(MainActivity.this, "tn.dari.home.DarAutoStart"), 0);
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         /** Is the "open automatically" service switched on? */
         @JavascriptInterface
         public boolean autoOn() {
