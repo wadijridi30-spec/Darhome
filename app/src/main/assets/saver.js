@@ -283,6 +283,23 @@ function loadFam(f){
     if(items.length)try{localStorage.setItem(key,JSON.stringify({at:Date.now(),items}))}catch(e){}return items});
 }
 
+// themed photos for one app (search on Commons, "Quality images" first so they stay beautiful)
+function fetchSearch(q){
+  const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch="+encodeURIComponent(q+" filetype:bitmap")+
+    "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1280&iiextmetadatafilter=Artist|LicenseShortName";
+  return fetch(url).then(r=>r.json()).then(j=>{const out=[];const pg=(j.query&&j.query.pages)||{};
+    for(const k in pg){const ii=pg[k].imageinfo&&pg[k].imageinfo[0];if(!ii||!ii.thumburl||ii.width<ii.height*1.25||ii.width<1200)continue;
+      const m=ii.extmetadata||{};out.push({u:ii.thumburl,a:strip(m.Artist&&m.Artist.value).slice(0,60)||"Wikimedia Commons",l:strip(m.LicenseShortName&&m.LicenseShortName.value)||"Licence libre"})}
+    return out});
+}
+function loadTheme(key,terms){
+  const ck="darth_"+key;
+  try{const c=JSON.parse(localStorage.getItem(ck)||"null");if(c&&c.items&&c.items.length>5&&Date.now()-c.at<3*24*3600e3)return Promise.resolve(c.items)}catch(e){}
+  const run=suf=>Promise.all(terms.map(t=>fetchSearch(t+suf).catch(()=>[]))).then(a=>{const seen={},out=[];[].concat(...a).forEach(x=>{if(!seen[x.u]){seen[x.u]=1;out.push(x)}});return out});
+  return run(" incategory:Quality_images").then(it=>it.length>=8?it:run("").then(b=>it.concat(b.filter(x=>!it.some(y=>y.u===x.u)))))
+    .then(items=>{items=items.sort(()=>Math.random()-.5).slice(0,80);if(items.length)try{localStorage.setItem(ck,JSON.stringify({at:Date.now(),items}))}catch(e){}return items});
+}
+
 // ---------------- VIDEOS (Wikimedia Commons, played from the 720p transcode so it stays light) ----------------
 const VD_F=["Featured_media_of_time-lapse_videos","Featured_media_of_nature","Time-lapse_videos_of_sunsets","Time-lapse_videos_of_clouds","Time-lapse_videos_of_sky"];
 function fetchVidCat(cat){
@@ -404,7 +421,8 @@ function showNext(){
 const API={
   on:false,dream:false,info:null,onStop:null,cats:CATS,
   getCat,
-  photos(f){return PH_F[f]?loadFam(f):Promise.resolve([])}, // used by the big card of the Cinéma style
+  photos(f){return PH_F[f]?loadFam(f):Promise.resolve([])},
+  theme(key,terms){return loadTheme(key,terms)}, // used by the big card of the Cinéma style
   setCat(v){try{localStorage.setItem("darsvcat",v)}catch(e){}},
   catName(){const c=getCat();return(CATS.find(x=>x[0]===c)||CATS[0])[1]},
   start(){

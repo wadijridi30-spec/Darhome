@@ -214,8 +214,8 @@ const WALLS={
 
 const SAMPLE=[["yt","YouTube","#d4211a"],["nf","Netflix","#b20710"],["sh","Shahid","#0f9d6b"],["pv","Prime Video","#1a74d6"],["dp","Disney+","#1b3a9e"],["osn","OSN+","#3a3a46"],["iq","iQIYI","#16a34a"],["sp","Spotify","#1a9e50"],["tv","Xiaomi TV+","#e8632b"],["ps","Play Store","#2b6de0"],["br","Navigateur","#3a6fd8"]].map(a=>({pkg:a[0],label:a[1],c:a[2]}));
 
-let S={city:"tunis",fmt:24,asr:1,hadj:0,name:"la famille",msg:"Bonne soirée à tous, n'oubliez pas la prière du vendredi",pins:[],recent:[],wall:"nuit",idle:5,hpics:"mix"};
-try{Object.assign(S,JSON.parse(localStorage.getItem("dar4")||"{}"))}catch(e){}
+let S={city:"tunis",fmt:24,asr:1,hadj:0,name:"la famille",msg:"Bonne soirée à tous, n'oubliez pas la prière du vendredi",pins:[],recent:[],wall:"nuit",idle:5,hpics:"app",hpv:2};
+try{const o=JSON.parse(localStorage.getItem("dar4")||"{}");Object.assign(S,o);if(o.hpv!==2){S.hpics="app";S.hpv=2}}catch(e){}
 DarShared.load(S);
 const save=()=>{try{localStorage.setItem("dar4",JSON.stringify(S))}catch(e){}DarShared.save(S)};
 const city=()=>CITIES.find(c=>c[0]===S.city)||CITIES[0];
@@ -414,11 +414,26 @@ function hero(soft){
 
 // ---------- real photos (nature, space & cities, cars) turning behind the app logo in the big card ----------
 const AM={t:0,list:[],i:0,pkg:"",flip:0};
-const HPICS=[["mix","Tout (nature, espace, voitures)"],["pnature","Nature"],["pfutur","Espace & villes"],["pauto","Voitures de luxe"],["off","Logo seul"]];
+// one theme per kind of app: real photos that match what the app is about
+const THEMES=[
+ ["sport",/bein|sport|kooora|dazn|foot|espn|eurosport|fifa|ssc|alkass|yalla/,["football stadium","football match","stadium night lights","basketball game","tennis court"]],
+ ["musique",/spotify|anghami|deezer|music|musique|soundcloud|radio|tidal|shazam/,["concert stage lights","electric guitar","piano keys","vinyl record","music festival crowd"]],
+ ["enfants",/kids|enfant|junior|cartoon|toon|spacetoon|baby|majid|nick/,["colorful balloons","toys","amusement park carousel","fireworks","colorful kites"]],
+ ["coran",/quran|coran|islam|muslim|athan|adhan|azan|prayer|mosque|hadith|salat/,["mosque interior","Great Mosque of Kairouan","mosque dome","Islamic architecture","Masjid al-Haram"]],
+ ["jeux",/game|jeux|play.*games|xbox|playstation|steam|nvidia|geforce|arcade|asphalt/,["video game controller","arcade games","esports","gaming setup"]],
+ ["youtube",/youtube|twitch|tiktok|vimeo|dailymotion/,["video camera","recording studio","film camera","concert stage lights","photographer camera"]],
+ ["arabe",/shahid|osn|starz|watch.?it|tod|mbc|aljazeera|al.?jazeera|alarabiya|tunisna|elhiwar|attessia|wataniya|tunisie|aflam/,["Dubai skyline night","Sidi Bou Said","Medina of Tunis","Cairo at night","Arabic coffee"]],
+ ["info",/news|info|actu|cnn|bbc|france ?24|euronews|sky/,["newspapers","television studio","city skyline night","press conference"]],
+ ["cinema",/netflix|prime|amazon|disney|hbo|max|apple ?tv|mubi|plex|kodi|vlc|iptv|smarters|tivimate|stremio|film|movie|cinema|video|crunchyroll|paramount|canal/,["cinema auditorium","movie theater","film projector","popcorn","film set camera","theatre red curtain"]]
+];
+function themeOf(a){const s=((a.pkg||"")+" "+(a.label||"")).toLowerCase();return THEMES.find(t=>t[1].test(s))||null}
+const HPICS=[["app","Selon l'application"],["mix","Tout (nature, espace, voitures)"],["pnature","Nature"],["pfutur","Espace & villes"],["pauto","Voitures de luxe"],["off","Logo seul"]];
 function ambiance(pkg){
   const H=$("hero");if(cur!==pkg||S.hpics==="off"||H.classList.contains("prog")||!window.DarSaver)return;
-  const fams=S.hpics==="mix"?["pnature","pfutur","pauto"]:[S.hpics];
-  Promise.all(fams.map(f=>DarSaver.photos(f).catch(()=>[]))).then(a=>{
+  const fams=S.hpics==="mix"||S.hpics==="app"?["pnature","pfutur","pauto"]:[S.hpics];
+  const ap=APPS.find(x=>x.pkg===pkg),th=S.hpics==="app"&&ap?themeOf(ap):null;
+  const mixed=()=>Promise.all(fams.map(f=>DarSaver.photos(f).catch(()=>[])));
+  (th&&DarSaver.theme?DarSaver.theme(th[0],th[2]).then(L=>L.length>=3?[L]:mixed()).catch(mixed):mixed()).then(a=>{
     if(cur!==pkg||H.classList.contains("prog")||H.classList.contains("amb"))return;
     const L=[].concat(...a);if(!L.length)return;
     AM.list=L;AM.pkg=pkg;AM.i=Math.floor(Math.random()*L.length);
