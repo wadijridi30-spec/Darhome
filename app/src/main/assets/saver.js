@@ -276,16 +276,21 @@ function fetchCat(cat){
       const m=ii.extmetadata||{};out.push({u:ii.thumburl,a:strip(m.Artist&&m.Artist.value).slice(0,60)||"Wikimedia Commons",l:strip(m.LicenseShortName&&m.LicenseShortName.value)||"Licence libre"})}
     return out});
 }
+const FRESH=3*3600e3; // new photos from the internet every 3 hours
 function loadFam(f){
   const key="darph_"+f;
-  try{const c=JSON.parse(localStorage.getItem(key)||"null");if(c&&c.items&&c.items.length>8&&Date.now()-c.at<24*3600e3)return Promise.resolve(c.items)}catch(e){}
-  return Promise.all(PH_F[f].map(c=>fetchCat(c).catch(()=>[]))).then(a=>{const items=[].concat(...a).slice(0,150);
+  let c=null;try{c=JSON.parse(localStorage.getItem(key)||"null")}catch(e){}
+  const ok=c&&c.items&&c.items.length>8;
+  if(ok&&Date.now()-c.at<FRESH)return Promise.resolve(c.items);
+  if(ok)try{c.at=Date.now()-FRESH+600e3;localStorage.setItem(key,JSON.stringify(c))}catch(e){}
+  const p=Promise.all(PH_F[f].map(c=>fetchCat(c).catch(()=>[]))).then(a=>{const items=[].concat(...a).sort(()=>Math.random()-.5).slice(0,150);
     if(items.length)try{localStorage.setItem(key,JSON.stringify({at:Date.now(),items}))}catch(e){}return items});
+  if(ok){p.catch(()=>{});return Promise.resolve(c.items)}return p;
 }
 
 // themed photos for one app (search on Commons, "Quality images" first so they stay beautiful)
 function fetchSearch(q){
-  const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsearch="+encodeURIComponent(q+" filetype:bitmap")+
+  const url="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=30&gsrsort=random&gsrsearch="+encodeURIComponent(q+" filetype:bitmap")+
     "&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1280&iiextmetadatafilter=Artist|LicenseShortName";
   return fetch(url).then(r=>r.json()).then(j=>{const out=[];const pg=(j.query&&j.query.pages)||{};
     for(const k in pg){const ii=pg[k].imageinfo&&pg[k].imageinfo[0];if(!ii||!ii.thumburl||ii.width<ii.height*1.25||ii.width<1200)continue;
@@ -294,10 +299,15 @@ function fetchSearch(q){
 }
 function loadTheme(key,terms){
   const ck="darth_"+key;
-  try{const c=JSON.parse(localStorage.getItem(ck)||"null");if(c&&c.items&&c.items.length>5&&Date.now()-c.at<3*24*3600e3)return Promise.resolve(c.items)}catch(e){}
+  let c=null;try{c=JSON.parse(localStorage.getItem(ck)||"null")}catch(e){}
+  const ok=c&&c.items&&c.items.length>5;
+  if(ok&&Date.now()-c.at<FRESH)return Promise.resolve(c.items.sort(()=>Math.random()-.5));
   const run=suf=>Promise.all(terms.map(t=>fetchSearch(t+suf).catch(()=>[]))).then(a=>{const seen={},out=[];[].concat(...a).forEach(x=>{if(!seen[x.u]){seen[x.u]=1;out.push(x)}});return out});
-  return run(" incategory:Quality_images").then(it=>it.length>=8?it:run("").then(b=>it.concat(b.filter(x=>!it.some(y=>y.u===x.u)))))
+  const fresh=()=>run(" incategory:Quality_images").then(it=>it.length>=8?it:run("").then(b=>it.concat(b.filter(x=>!it.some(y=>y.u===x.u)))))
     .then(items=>{items=items.sort(()=>Math.random()-.5).slice(0,80);if(items.length)try{localStorage.setItem(ck,JSON.stringify({at:Date.now(),items}))}catch(e){}return items});
+  // old photos show at once, new ones are fetched in the background for next time
+  if(ok)try{c.at=Date.now()-FRESH+600e3;localStorage.setItem(ck,JSON.stringify(c))}catch(e){} // one refresh at a time
+  const p=fresh();if(ok){p.catch(()=>{});return Promise.resolve(c.items.sort(()=>Math.random()-.5))}return p;
 }
 
 // ---------------- VIDEOS (Wikimedia Commons, played from the 720p transcode so it stays light) ----------------
