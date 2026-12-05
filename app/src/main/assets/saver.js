@@ -404,6 +404,7 @@ function showNext(){
 const API={
   on:false,dream:false,info:null,onStop:null,cats:CATS,
   getCat,
+  photos(f){return PH_F[f]?loadFam(f):Promise.resolve([])}, // used by the big card of the Cinéma style
   setCat(v){try{localStorage.setItem("darsvcat",v)}catch(e){}},
   catName(){const c=getCat();return(CATS.find(x=>x[0]===c)||CATS[0])[1]},
   start(){
