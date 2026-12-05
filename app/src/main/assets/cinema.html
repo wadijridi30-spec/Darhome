@@ -334,7 +334,7 @@ function blurUrl(src,cb){ // a 48x27 copy: scaled up by the browser it looks lik
   im.onerror=()=>cb("");im.src=src;
 }
 function loadApps(){
-  if(TV){try{APPS=JSON.parse(TV.apps())}catch(e){APPS=[]}}else{APPS=SAMPLE.slice();$("prev").hidden=false}
+  if(TV){try{const raw=TV.apps();window._appsRaw=raw;APPS=JSON.parse(raw)}catch(e){APPS=[]}}else{APPS=SAMPLE.slice();$("prev").hidden=false}
   APPS.sort((a,b)=>a.label.localeCompare(b.label,"fr"));
   if(!S.pins.length){
     let out=[];
@@ -504,7 +504,9 @@ function move(dir){
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:best.classList.contains("card")&&!isOpen()?"center":"nearest"})}
 }
 window.darBack=()=>{if(SV.on&&!DREAM)stopSaver();else if(isOpen())closeModal();else{const t=$("today");if(t&&document.activeElement!==t){t.focus();t.scrollIntoView({inline:"center",block:"nearest"})}}};
-window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();loadApps();tick();const c=cur;cur="";const el=c==="today"?$("today"):$("row").querySelector('[data-pkg="'+c+'"]');(el||$("today")).focus()};
+window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();tick();
+  if(TV&&TV.apps()===window._appsRaw){renderRecents();return} // nothing changed: keep the screen as it is
+  loadApps();const c=cur;cur="";const el=c==="today"?$("today"):$("row").querySelector('[data-pkg="'+c+'"]');(el||$("today")).focus()};
 window.darPause=()=>{stopSaver();window.darPaused=true};
 document.addEventListener("keydown",e=>{
   idleAt=Date.now();

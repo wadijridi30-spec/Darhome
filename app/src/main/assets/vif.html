@@ -286,7 +286,7 @@ let APPS=[];const ICON={};
 const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return"hsl("+h+" 60% 42%)"};
 const PREF=["youtube.tv","netflix","shahid","amazonvideo","disney","osn","iqiyi","mitv"];
 function loadApps(){
-  if(TV){try{APPS=JSON.parse(TV.apps())}catch(e){APPS=[]}}else{APPS=SAMPLE.slice();$("prev").hidden=false}
+  if(TV){try{const raw=TV.apps();window._appsRaw=raw;APPS=JSON.parse(raw)}catch(e){APPS=[]}}else{APPS=SAMPLE.slice();$("prev").hidden=false}
   APPS.sort((a,b)=>a.label.localeCompare(b.label,"fr"));
   if(!S.pins.length){
     let out=[];
@@ -408,7 +408,7 @@ function move(dir){
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest"})}
 }
 window.darBack=()=>{if(SV.on&&!DREAM)stopSaver();else if(isOpen())closeModal()};
-window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();loadApps();tick()};
+window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();if(!(TV&&TV.apps()===window._appsRaw))loadApps();tick()}; // rebuild the apps only if they changed
 window.darPause=()=>{stopSaver();window.darPaused=true};
 document.addEventListener("keydown",e=>{
   idleAt=Date.now();

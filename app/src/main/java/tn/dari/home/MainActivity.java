@@ -2,7 +2,10 @@ package tn.dari.home;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.BroadcastReceiver;
 import android.content.ComponentCallbacks2;
+import android.content.Context;
+import android.content.IntentFilter;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -79,6 +82,16 @@ public class MainActivity extends Activity {
                 // Stay on the local pages; never navigate away.
                 return !url.startsWith("file:///android_asset/");
             }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // Android stopped the page to free memory for another app: start it again cleanly
+                if (web == view) web = null;
+                try { ((android.view.ViewGroup) view.getParent()).removeView(view); } catch (Exception ignored) { }
+                view.destroy();
+                recreate();
+                return true;
+            }
         });
         web.addJavascriptInterface(new Bridge(), "DarTV");
         setContentView(web);
@@ -86,6 +99,33 @@ public class MainActivity extends Activity {
 
         web.loadUrl("file:///android_asset/index.html");
         web.requestFocus();
+
+        // forget the app list only when apps change
+        IntentFilter f = new IntentFilter();
+        f.addAction(Intent.ACTION_PACKAGE_ADDED);
+        f.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        f.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        f.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        f.addDataScheme("package");
+        registerReceiver(pkgReceiver, f);
+    }
+
+    private final BroadcastReceiver pkgReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            appsJson = null;
+            if (i.getData() != null) {
+                String p = i.getData().getSchemeSpecificPart();
+                ART.remove("b:" + p);
+                ART.remove("i:" + p);
+            }
+        }
+    };
+
+    @Override
+    protected void onDestroy() {
+        try { unregisterReceiver(pkgReceiver); } catch (Exception ignored) { }
+        super.onDestroy();
     }
 
     private void hideBars() {
@@ -131,10 +171,9 @@ public class MainActivity extends Activity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
-            ART.clear();
-            if (web != null) web.clearCache(false);
-        }
+        // keep the icons when another app opens (so coming back is instant);
+        // drop them only when the TV is really short of memory
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) ART.clear();
     }
 
     /** Methods the page can call as DarTV.apps(), DarTV.banner(pkg), DarTV.icon(pkg), DarTV.open(pkg), DarTV.settings(), DarTV.keepOn(b). */
@@ -143,7 +182,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String apps() {
             // reuse the list for a minute: coming back home stays instant
-            if (appsJson != null && SystemClock.elapsedRealtime() - appsAt < 60_000) return appsJson;
+            if (appsJson != null) return appsJson; // cleared when an app is installed, removed or updated
             PackageManager pm = getPackageManager();
             JSONArray arr = new JSONArray();
             Set<String> seen = new HashSet<>();
@@ -321,8 +360,9 @@ public class MainActivity extends Activity {
                         Math.max(1, Math.round(bmp.getHeight() * k)), true);
             }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
-            return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            boolean alpha = bmp.hasAlpha();
+            bmp.compress(alpha ? Bitmap.CompressFormat.PNG : Bitmap.CompressFormat.JPEG, alpha ? 100 : 88, out);
+            return (alpha ? "data:image/png;base64," : "data:image/jpeg;base64,") + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
         } catch (Exception e) {
             return "";
         }
