@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dar — Accueil TV</title>
+<style>
+/* VOICE: a bright, modern living-room screen; calm to read, lively in colour.
+   IDEA: a glossy TV shelf at night — deep ink ground lit by two coloured lamps.
+   PICTURE: giant gradient clock + a vivid prayer card; app tiles as the shelf.
+   COLOUR and TYPE: ink #0a0a12, theme accents (corail/lagon/fuchsia/citron); system sans (Roboto) to stay light.
+   LAYOUT: fixed 16:9 stage in rem (96 x 54); top bar, hero, apps, bento cards, hint. */
+:root{--bg:#0a0a12;--ink:#fff;--soft:#a3a8bd;--card:#ffffff0b;--line:#ffffff1a;--a:#ff5a5f;--b:#ffb800;--c:#00d1ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{font-size:min(1.0417vw,1.8519vh)}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+body{font-family:Roboto,"Segoe UI","Helvetica Neue",Arial,sans-serif;display:grid;place-items:center;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;width:96rem;height:54rem;padding:2.2rem 3.2rem 1.4rem;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);background:radial-gradient(48rem 34rem at 92% -8%,color-mix(in srgb,var(--a) 38%,transparent),transparent 70%),radial-gradient(44rem 30rem at -6% 108%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%),var(--bg)}
+.top{display:flex;align-items:center;justify-content:space-between;height:4.2rem}
+.hello b{display:block;font-size:2.3rem;font-weight:700;line-height:1.1}
+.hello span{font-size:1.25rem;color:var(--soft)}
+.chips{display:flex;gap:.8rem;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:.6rem;height:3rem;padding:0 1.2rem;border-radius:99rem;background:var(--card);border:.1rem solid var(--line);font-size:1.2rem;color:#dfe2ee;white-space:nowrap}
+.chip.ib{width:3rem;padding:0;justify-content:center;cursor:pointer}
+.chip svg{width:1.5rem;height:1.5rem}
+.dot{width:.7rem;height:.7rem;border-radius:50%;background:#3ddc84}
+.dot.off{background:#ff4d4d}
+.f{outline:none;transition:transform .15s,box-shadow .15s}
+.f:focus{transform:scale(1.06);box-shadow:0 0 0 .25rem #fff,0 0 2.6rem -.2rem var(--a);z-index:2}
+</style>
+<div id="stage">
+<header class="top">
+  <div class="hello"><b id="greet">Bonsoir</b><span id="sub"></span></div>
+  <div class="chips">
+    <span class="chip" id="prev" hidden>Aperçu</span>
+    <span class="chip" id="wx" hidden></span>
+    <span class="chip"><i class="dot" id="netdot"></i><span id="net">Connecté</span></span>
+    <button class="chip ib f" id="saverBtn" type="button" aria-label="Écran de veille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button class="chip ib f" id="gear" type="button" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-width="3.4" stroke-dasharray="3.1 3.2"/></svg></button>
+  </div>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 38rem;gap:3rem;align-items:center;height:19rem;margin-top:.4rem}
+.clock{font-size:13.5rem;font-weight:800;line-height:.92;font-variant-numeric:tabular-nums;letter-spacing:-.045em;white-space:nowrap;background:linear-gradient(100deg,#fff 30%,var(--b) 75%,var(--a));-webkit-background-clip:text;background-clip:text;color:transparent}
+.clock small{font-size:3rem;font-weight:500;letter-spacing:0;margin-left:1rem;-webkit-text-fill-color:var(--soft)}
+.date{margin-top:1.2rem;font-size:1.8rem;color:#dfe2ee}
+.date b{color:var(--c);font-weight:500}
+.pcard{position:relative;border-radius:2.2rem;padding:1.8rem 2.1rem 1.6rem;background:var(--a);background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 45%,var(--b)));color:#fff;overflow:hidden}
+.pcard::after{content:"";position:absolute;right:-6rem;top:-6rem;width:18rem;height:18rem;border-radius:50%;background:#ffffff1c}
+.pk{position:relative;font-size:1.25rem;opacity:.9}
+.pn{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.pn b{font-size:4rem;font-weight:800;line-height:1.1}
+.pn span{font-size:3.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pleft{position:relative;font-size:1.4rem;font-weight:500}
+.pbar{position:relative;height:.5rem;border-radius:99rem;background:#ffffff40;margin:1rem 0 1.2rem;overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:#fff;border-radius:inherit}
+.plist{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.4rem;text-align:center}
+.plist div{padding:.55rem 0;border-radius:1rem}
+.plist span{display:block;font-size:1.05rem;opacity:.85}
+.plist b{display:block;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+.plist .on{background:#fff;color:#14141c}
+.plist .past{opacity:.55}
+</style>
+<section class="hero">
+  <div><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+  <div class="pcard">
+    <div class="pk">Prochaine prière · <span id="pcity"></span></div>
+    <div class="pn"><b id="pname">…</b><span id="ptime"></span></div>
+    <div class="pleft" id="pleft"></div>
+    <div class="pbar"><i id="pbar"></i></div>
+    <div class="plist" id="plist"></div>
+  </div>
+</section>
+
+<style>
+.lbl{font-size:1.35rem;font-weight:500;color:var(--soft);margin:1.7rem 0 .8rem;display:flex;justify-content:space-between}
+.apps{display:flex;gap:1.2rem;overflow-x:auto;padding:.6rem .5rem 1rem;margin:-.6rem -.5rem 0;scrollbar-width:none}
+.apps::-webkit-scrollbar{display:none}
+.tile{flex:none;width:9.8rem;background:none;border:0;padding:0;border-radius:1.4rem;cursor:pointer;text-align:center}
+.art{position:relative;display:grid;place-items:center;height:5.6rem;border-radius:1.4rem;overflow:hidden;background:#ffffff12}
+.art b{font-size:2.4rem;font-weight:800;color:#fff}
+.art img{position:absolute;inset:0;width:100%;height:100%}
+.art img.ban{object-fit:cover}
+.art img.ico{inset:12% 30%;width:40%;height:76%;object-fit:contain}
+.art svg{width:2.4rem;height:2.4rem}
+.tl{display:block;font-size:1.1rem;color:var(--soft);margin-top:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile:focus{box-shadow:none}
+.tile:focus .art{box-shadow:0 0 0 .25rem #fff,0 0 2.6rem -.2rem var(--a)}
+.tile:focus .tl{color:#fff}
+.pin::after{content:"";position:absolute;top:.5rem;right:.5rem;width:1.5rem;height:1.5rem;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5L20 7' fill='none' stroke='%23111' stroke-width='3'/%3E%3C/svg%3E") center/75% no-repeat}
+.cards{display:grid;grid-template-columns:1.5fr 1fr 1.2fr 1fr;gap:1.4rem;margin-top:1.2rem}
+.card{display:flex;align-items:center;gap:1.2rem;min-height:6.8rem;padding:1rem 1.4rem;border-radius:1.7rem;background:var(--card);border:.1rem solid var(--line);text-align:left;cursor:pointer}
+.card .ic{flex:none;display:grid;place-items:center;width:3.8rem;height:3.8rem;border-radius:1.2rem;background:var(--k);color:#111}
+.card .ic svg{width:2rem;height:2rem}
+.card h4{margin:0;font-size:1.4rem;font-weight:700}
+.card p{margin:.15rem 0 0;font-size:1.15rem;color:var(--soft);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card.dh p{font-size:1.5rem;color:#fff;direction:rtl;text-align:right}
+.hint{margin-top:auto;display:flex;justify-content:center;gap:2.2rem;font-size:1.1rem;color:#ffffff66}
+.hint kbd{font-family:inherit;padding:0 .5rem;border:.1rem solid #ffffff33;border-radius:.4rem;margin-right:.4rem}
+</style>
+<div class="lbl"><span>Vos applications</span><span id="appcount"></span></div>
+<section class="apps" id="apps"></section>
+<section class="cards">
+  <button class="card dh f" id="cDhikr" type="button" style="--k:var(--b)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span><h4>Dhikr</h4><p id="dhikr"></p></span></button>
+  <button class="card f" id="cOcc" type="button" style="--k:var(--c)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span><h4 id="occT">Prochaine fête</h4><p id="occP"></p></span></button>
+  <button class="card f" id="cMsg" type="button" style="--k:var(--a)"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span><h4>Message de la famille</h4><p id="msg"></p></span></button>
+  <button class="card f" id="cWx" type="button" style="--k:#7cff6b"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="9" cy="9" r="3.5"/><path d="M9 2v1.5M2 9h1.5M4 4l1 1M14 4l-1 1"/><path d="M8 19h10a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.5A2.8 2.8 0 0 0 8 19z"/></svg></span><span><h4>Météo</h4><p id="wxP">Pas encore de données</p></span></button>
+</section>
+<footer class="hint"><span><kbd>◀ ▶</kbd>Naviguer</span><span><kbd>OK</kbd>Ouvrir</span><span><kbd>Retour</kbd>Fermer</span><span id="hintCity"></span></footer>
+</div>
+
+<style>
+:root{--acc:var(--a);--sheet:#15151f;--rowbg:#ffffff0d;--sep:#ffffff14}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:#05050ae6;z-index:10}
+.modal.open{display:grid}
+.mbox{width:min(80rem,94vw);max-height:50rem;overflow:auto;background:var(--sheet);border:.1rem solid var(--line);border-radius:2.2rem;padding:2.2rem 2.6rem}
+.mbox h2{margin:0 0 .3rem;font-size:2.1rem}
+.mbox>p{margin:0 0 1.4rem;color:var(--soft);font-size:1.25rem}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2rem;padding:.5rem}
+.grid .tile{width:auto}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;padding:.5rem}
+.opt{height:3.6rem;border-radius:1rem;background:var(--card);border:.1rem solid var(--line);font-size:1.25rem;cursor:pointer}
+.opt.sel{background:var(--a);border-color:transparent;font-weight:700}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;padding:.5rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:1rem;height:4.2rem;padding:0 1.5rem;border-radius:1.1rem;background:var(--card);border:.1rem solid var(--line);font-size:1.3rem;cursor:pointer;text-align:left}
+.row span{color:var(--b);font-weight:700;white-space:nowrap}
+.sw{display:inline-flex;gap:.3rem}.sw i{width:1.2rem;height:1.2rem;border-radius:50%}
+.inp{width:100%;height:4.2rem;border-radius:1.1rem;border:.15rem solid var(--line);background:#0a0a12;padding:0 1.4rem;font-size:1.5rem;margin-bottom:1.2rem}
+.inp:focus{border-color:var(--a)}
+.btns{display:flex;gap:1rem}
+.btn{height:3.8rem;padding:0 2.4rem;border-radius:99rem;border:.1rem solid var(--line);background:#ffffff14;font-size:1.3rem;cursor:pointer}
+.btn.pri{background:var(--a);font-weight:700;border-color:transparent}
+.toast{position:fixed;bottom:3rem;left:50%;transform:translateX(-50%);background:#000d;border:.1rem solid var(--line);padding:.9rem 1.8rem;border-radius:99rem;font-size:1.3rem;opacity:0;transition:opacity .3s;z-index:30;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<div class="modal" id="modal"><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="shared.js"></script>
+<script src="saver.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const TV=window.DarTV||null;
+const DREAM=location.hash==="#veille";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+const CITIES=[["tunis","Tunis",36.806,10.181],["ariana","Ariana",36.866,10.193],["benarous","Ben Arous",36.753,10.218],["manouba","La Manouba",36.808,10.097],["nabeul","Nabeul",36.456,10.737],["bizerte","Bizerte",37.274,9.873],["beja","Béja",36.725,9.182],["jendouba","Jendouba",36.501,8.780],["kef","Le Kef",36.182,8.715],["siliana","Siliana",36.085,9.371],["zaghouan","Zaghouan",36.402,10.143],["sousse","Sousse",35.826,10.636],["monastir","Monastir",35.777,10.826],["mahdia","Mahdia",35.504,11.062],["kairouan","Kairouan",35.678,10.096],["kasserine","Kasserine",35.167,8.836],["sidibouzid","Sidi Bouzid",35.038,9.484],["sfax","Sfax",34.740,10.760],["gafsa","Gafsa",34.425,8.784],["tozeur","Tozeur",33.920,8.134],["kebili","Kébili",33.704,8.969],["gabes","Gabès",33.881,10.098],["medenine","Médenine",33.354,10.505],["djerba","Djerba",33.875,10.857],["tataouine","Tataouine",32.929,10.451]];
+const PN=["Fajr","Chourouk","Dhohr","Asr","Maghreb","Icha"];
+const DHIKR=["سُبْحَانَ اللهِ وَبِحَمْدِهِ، سُبْحَانَ اللهِ العَظِيمِ","لَا إِلٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ","أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ","اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ","لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللهِ","حَسْبِيَ اللهُ لَا إِلٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ","سُبْحَانَ اللهِ وَالحَمْدُ لِلهِ وَلَا إِلٰهَ إِلَّا اللهُ وَاللهُ أَكْبَرُ","رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الآخِرَةِ حَسَنَةً"];
+const HM=["Mouharram","Safar","Rabi al-Awwal","Rabi ath-Thani","Joumada al-Oula","Joumada ath-Thania","Rajab","Chaabane","Ramadan","Chawwal","Dhou al-Qi'da","Dhou al-Hijja"];
+const OCC=[[9,1,"Ramadan"],[10,1,"Aïd el-Fitr"],[12,10,"Aïd el-Kébir"],[1,1,"Nouvel an hégirien"],[3,12,"Mouled"]];
+// wallpaper: base colour, four glow colours with positions, accent, hues for the screensaver
+const WALLS={
+ aube:{n:"Aube",base:"#f28a8a",g:[["#ff6a88",.15,.2],["#ffcf71",.85,.15],["#ff9a8b",.7,.85],["#c86dd7",.05,.95]],acc:"#ff375f",h:[350,40,300]},
+ ocean:{n:"Océan",base:"#0b4f8a",g:[["#00b4d8",.85,.2],["#48cae4",.2,.85],["#023e8a",.1,.1],["#90e0ef",.95,.95]],acc:"#0a84ff",h:[200,185,225]},
+ sahara:{n:"Sahara",base:"#d9773f",g:[["#f4a261",.2,.15],["#e76f51",.85,.3],["#e9c46a",.6,.95],["#9c3d24",.0,.9]],acc:"#ff6b2c",h:[25,42,8]},
+ menthe:{n:"Menthe",base:"#1f8f7a",g:[["#2ec4b6",.8,.15],["#80ed99",.15,.25],["#0b6e4f",.2,.95],["#5ce1e6",.95,.9]],acc:"#30d158",h:[165,135,190]},
+ graphite:{n:"Graphite",base:"#2a2d34",g:[["#4a5568",.2,.2],["#1a1c22",.85,.2],["#3d4a63",.75,.9],["#111216",.05,.95]],acc:"#0a84ff",h:[215,200,230]},
+ nuit:{n:"Nuit",base:"#0b132b",g:[["#3a86ff",.85,.15],["#00c9a7",.1,.85],["#1c2541",.2,.15],["#6a4cff",.95,.95]],acc:"#5e9bff",h:[220,170,250]}
+};
+
+
+const THEMES={corail:{n:"Corail",a:"#ff5a5f",b:"#ffb800",c:"#00d1ff",h:[358,42,192]},lagon:{n:"Lagon",a:"#00c2a8",b:"#ffd23f",c:"#3d8bff",h:[170,48,218]},fuchsia:{n:"Fuchsia",a:"#ff2e93",b:"#ff8a00",c:"#2ee6a6",h:[330,30,160]},citron:{n:"Citron",a:"#2f7bff",b:"#c6ff00",c:"#ff4d6d",h:[218,75,350]}};
+const SAMPLE=[["yt","YouTube","#e62117"],["nf","Netflix","#141414"],["sh","Shahid","#12a86b"],["pv","Prime Video","#1a74d6"],["dp","Disney+","#1b3a9e"],["osn","OSN+","#2b2b33"],["iq","iQIYI","#19b34a"],["sp","Spotify","#1a9e50"],["tv","Xiaomi TV+","#e8632b"],["br","Navigateur","#3a6fd8"]].map(a=>({pkg:a[0],label:a[1],c:a[2]}));
+
+let S={city:"tunis",fmt:24,asr:1,hadj:0,name:"la famille",msg:"Bonne soirée à tous, et n'oubliez pas la prière du vendredi",pins:[],theme:"corail",idle:5};
+try{Object.assign(S,JSON.parse(localStorage.getItem("dar2")||"{}"))}catch(e){}
+DarShared.load(S);
+const save=()=>{try{localStorage.setItem("dar2",JSON.stringify(S))}catch(e){}DarShared.save(S)};
+const city=()=>CITIES.find(c=>c[0]===S.city)||CITIES[0];
+const th=()=>THEMES[S.theme]||THEMES.corail;
+const pad=n=>String(n).padStart(2,"0");
+const hm=d=>{let h=d.getHours();if(S.fmt==12)h=h%12||12;else h=pad(h);return h+":"+pad(d.getMinutes())};
+function applyTheme(){const t=th(),r=document.documentElement.style;r.setProperty("--a",t.a);r.setProperty("--b",t.b);r.setProperty("--c",t.c)}
+
+// ---------- prayer times (Tunisia: Fajr 18°, Icha 18°) ----------
+const R=Math.PI/180,sin=d=>Math.sin(d*R),cos=d=>Math.cos(d*R),tan=d=>Math.tan(d*R);
+const asin=x=>Math.asin(x)/R,acos=x=>Math.acos(Math.max(-1,Math.min(1,x)))/R,atan2=(y,x)=>Math.atan2(y,x)/R,acot=x=>Math.atan(1/x)/R;
+const fix=(a,b)=>a-b*Math.floor(a/b);
+function julian(y,m,d){if(m<=2){y-=1;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function sun(jd){const D=jd-2451545,g=fix(357.529+.98560028*D,360),q=fix(280.459+.98564736*D,360),L=fix(q+1.915*sin(g)+.02*sin(2*g),360),e=23.439-.00000036*D,RA=atan2(cos(e)*sin(L),cos(L))/15;return{decl:asin(sin(e)*sin(L)),eqt:q/15-fix(RA,24)}}
+function ptimes(date){
+  const c=city(),lat=c[2],lng=c[3],tz=-date.getTimezoneOffset()/60;
+  const jd=julian(date.getFullYear(),date.getMonth()+1,date.getDate())-lng/(15*24);
+  const mid=t=>fix(12-sun(jd+t).eqt,24);
+  const ang=(a,t,ccw)=>{const d=sun(jd+t).decl,T=acos((-sin(a)-sin(d)*sin(lat))/(cos(d)*cos(lat)))/15;return mid(t)+(ccw?-T:T)};
+  const asr=t=>{const d=sun(jd+t).decl;return ang(-acot(+S.asr+tan(Math.abs(lat-d))),t)};
+  let h=[5,6,12,13,18,18];
+  for(let k=0;k<2;k++){const t=h.map(x=>x/24);h=[ang(18,t[0],1),ang(.833,t[1],1),mid(t[2]),asr(t[3]),ang(.833,t[4]),ang(18,t[5])]}
+  const base=new Date(date.getFullYear(),date.getMonth(),date.getDate()).getTime();
+  return h.map(x=>new Date(base+Math.round((x+tz-lng/15)*60)*60000));
+}
+
+// ---------- dates ----------
+let HI=null;
+try{HI=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric"});const y=HI.formatToParts(new Date(2026,11,5)).find(p=>p.type==="year");if(!y||parseInt(y.value,10)!==1448)HI=null}catch(e){HI=null}
+function hijri(date){
+  const d=new Date(date.getFullYear(),date.getMonth(),date.getDate()+(+S.hadj));
+  if(HI){const p={};for(const x of HI.formatToParts(d))p[x.type]=parseInt(x.value,10);return{d:p.day,m:p.month,y:p.year}}
+  let l=julian(d.getFullYear(),d.getMonth()+1,d.getDate())+.5-1948440+10632;const n=Math.floor((l-1)/10631);l=l-10631*n+354;
+  const j=Math.floor((10985-l)/5316)*Math.floor(50*l/17719)+Math.floor(l/5670)*Math.floor(43*l/15238);
+  l=l-Math.floor((30-j)/15)*Math.floor(17719*j/50)-Math.floor(j/16)*Math.floor(15238*j/43)+29;
+  const m=Math.floor(24*l/709);return{d:l-Math.floor(709*m/24),m,y:30*n+j-30};
+}
+const fmt=(o)=>{try{return new Intl.DateTimeFormat("fr-FR",o)}catch(e){return{format:d=>d.toDateString()}}};
+const fLong=fmt({weekday:"long",day:"numeric",month:"long"}),fWd=fmt({weekday:"long"}),fMo=fmt({month:"long",year:"numeric"});
+const gdate=d=>cap(fLong.format(d));
+
+
+
+
+// ---------- day-level render ----------
+let dayKey="",PT=[],PTn=[];
+function renderDay(now){
+  dayKey=now.toDateString();
+  PT=ptimes(now);PTn=ptimes(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
+  const h=hijri(now);
+  $("date").innerHTML=esc(gdate(now))+" · <b>"+h.d+" "+HM[h.m-1]+" "+h.y+"</b>";
+  $("pcity").textContent=city()[1];$("hintCity").textContent="Horaires pour "+city()[1];
+  let found=null;
+  if(h.m===9)found={t:"Ramadan Moubarak",p:"Jour "+h.d+" de Ramadan"};
+  else for(let i=0;i<400&&!found;i++){
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i),x=hijri(d);
+    for(const o of OCC)if(x.m===o[0]&&x.d===o[1]){found=i===0?{t:o[2],p:"Aujourd'hui · Bonne fête !"}:{t:o[2]+" dans "+i+" jour"+(i>1?"s":""),p:gdate(d)};break}
+  }
+  $("occT").textContent=found?found.t:"Prochaine fête";$("occP").textContent=found?found.p:"";
+  loadWx();
+}
+function greet(now){
+  const h=now.getHours();
+  $("greet").textContent=(h>=4&&h<12?"Bonjour":h>=12&&h<18?"Bon après-midi":"Bonsoir")+", "+S.name;
+  $("sub").textContent=h>=4&&h<12?"Belle journée à vous":h>=12&&h<18?"Bonne continuation":"Tout est prêt pour une belle soirée";
+}
+let NEXT={n:"",d:null};
+function tick(){
+  if(window.darPaused)return; // the TV is showing another app: do nothing
+  const now=new Date();
+  if(now.toDateString()!==dayKey)renderDay(now);
+  let h=now.getHours();const suf=S.fmt==12?(h<12?" AM":" PM"):"";
+  if(S.fmt==12)h=h%12||12;else h=pad(h);
+  $("clock").innerHTML=h+":"+pad(now.getMinutes())+"<small>"+pad(now.getSeconds())+suf+"</small>";
+  if(now.getSeconds()===0||!greet.done){greet(now);greet.done=1}
+  let ni=PT.findIndex((d,i)=>i!==1&&d>now),next,prev,name;
+  if(ni<0){next=PTn[0];prev=PT[5];name=PN[0]}
+  else{next=PT[ni];name=PN[ni];prev=ni===0?new Date(PT[5].getTime()-864e5):PT[ni===2?1:ni-1]}
+  NEXT={n:name,d:next};
+  $("pname").textContent=name;$("ptime").textContent=hm(next);
+  const left=Math.max(0,next-now),mins=Math.ceil(left/60000);
+  $("pleft").textContent=left<60000?"Maintenant":mins<60?"Dans "+mins+" min":"Dans "+Math.floor(mins/60)+" h "+pad(mins%60)+" min";
+  const span=next-prev;$("pbar").style.width=(span>0?Math.min(100,100*(1-left/span)):0)+"%";
+  $("plist").innerHTML=PT.map((d,i)=>'<div class="'+(i===ni?"on":d<=now?"past":"")+'"><span>'+PN[i]+"</span><b>"+hm(d)+"</b></div>").join("");
+  const on=navigator.onLine!==false;$("net").textContent=on?"Connecté":"Hors ligne";$("netdot").className="dot"+(on?"":" off");
+  if(!SV.on&&!DREAM&&S.idle>0&&!isOpen()&&Date.now()-idleAt>S.idle*60000)startSaver();
+}
+
+// ---------- weather ----------
+const WX=c=>c===0?"Ensoleillé":c<=2?"Peu nuageux":c===3?"Nuageux":c<=48?"Brouillard":c<=57?"Bruine":c<=67?"Pluie":c<=77?"Neige":c<=82?"Averses":"Orages";
+let wx=null;try{wx=JSON.parse(localStorage.getItem("darwx")||"null")}catch(e){}
+const wxOk=()=>wx&&wx.city===S.city;
+function showWx(){
+  if(!wxOk()){$("wx").hidden=true;return}
+  $("wx").hidden=false;$("wx").textContent=wx.t+"° · "+WX(wx.c);
+  $("wxP").textContent="Maintenant "+wx.t+"°, "+WX(wx.c).toLowerCase()+" · Demain "+wx.t2+"°";
+}
+function loadWx(force){
+  showWx();
+  if(!force&&wxOk()&&Date.now()-wx.at<3600e3)return;
+  const c=city();
+  fetch("https://api.open-meteo.com/v1/forecast?latitude="+c[2]+"&longitude="+c[3]+"&current=temperature_2m,weather_code&daily=temperature_2m_max,weather_code&forecast_days=2&timezone=auto")
+  .then(r=>r.json()).then(j=>{wx={city:S.city,at:Date.now(),t:Math.round(j.current.temperature_2m),c:j.current.weather_code,t2:Math.round(j.daily.temperature_2m_max[1])};try{localStorage.setItem("darwx",JSON.stringify(wx))}catch(e){}showWx()}).catch(()=>{});
+}
+
+// ---------- apps ----------
+let APPS=[];const ICON={};
+const hue=s=>{let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))%360;return"hsl("+h+" 60% 42%)"};
+const PREF=["youtube.tv","netflix","shahid","amazonvideo","disney","osn","iqiyi","mitv"];
+function loadApps(){
+  if(TV){try{APPS=JSON.parse(TV.apps())}catch(e){APPS=[]}}else{APPS=SAMPLE.slice();$("prev").hidden=false}
+  APPS.sort((a,b)=>a.label.localeCompare(b.label,"fr"));
+  if(!S.pins.length){
+    let out=[];
+    if(TV){for(const k of PREF){const a=APPS.find(x=>x.pkg.toLowerCase().includes(k)&&!out.includes(x.pkg));if(a)out.push(a.pkg)}
+      for(const a of APPS){if(out.length>=7)break;if(!out.includes(a.pkg))out.push(a.pkg)}}
+    else out=SAMPLE.slice(0,7).map(a=>a.pkg);
+    S.pins=out.slice(0,7);
+  }
+  renderApps();
+}
+function tileHtml(a,extra){return'<button class="tile f" type="button" data-pkg="'+esc(a.pkg)+'"><span class="art'+(extra||"")+'" style="background:'+(a.c||hue(a.label))+'"><b>'+esc(a.label.trim().charAt(0))+'</b><img alt="" hidden></span><span class="tl">'+esc(a.label)+"</span></button>"}
+function art(pkg){
+  if(!TV)return null;if(pkg in ICON)return ICON[pkg];
+  let r=null;try{const b=TV.banner(pkg);if(b)r={src:b,ban:1};else{const i=TV.icon(pkg);if(i)r={src:i,ban:0}}}catch(e){}
+  return ICON[pkg]=r;
+}
+function fillIcons(root){
+  const els=[...root.querySelectorAll("[data-pkg]")];let i=0;
+  const step=()=>{if(i>=els.length)return;const el=els[i++],r=art(el.dataset.pkg);
+    if(r){const img=el.querySelector("img");img.src=r.src;img.className=r.ban?"ban":"ico";img.hidden=false;if(r.ban)el.querySelector(".art b").hidden=true;else el.querySelector(".art").style.background="#ffffff14"}
+    setTimeout(step,16)};
+  step();
+}
+function renderApps(){
+  const list=S.pins.map(p=>APPS.find(a=>a.pkg===p)).filter(Boolean);
+  $("apps").innerHTML=list.map(a=>tileHtml(a)).join("")+'<button class="tile f" type="button" id="allBtn"><span class="art" style="background:#ffffff14"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></span><span class="tl">Toutes les applis</span></button>';
+  $("appcount").textContent=APPS.length?APPS.length+" applications":"";
+  fillIcons($("apps"));
+}
+function openApp(pkg){
+  const a=APPS.find(x=>x.pkg===pkg);
+  if(TV){try{TV.open(pkg)}catch(e){toast("Impossible d'ouvrir l'application")}}else toast("Aperçu : ici s'ouvrira "+(a?a.label:"l'application"));
+}
+
+// ---------- windows ----------
+let lastFocus=null,onClose=null;
+function openModal(html,setup,close){
+  lastFocus=document.activeElement;onClose=close||null;
+  $("mbox").innerHTML=html;$("modal").classList.add("open");
+  if(setup)setup($("mbox"));
+  const f=$("mbox").querySelector(".sel.f,.f");if(f)f.focus();
+}
+function closeModal(){$("modal").classList.remove("open");$("mbox").innerHTML="";const c=onClose;onClose=null;if(c)c();if(lastFocus&&document.body.contains(lastFocus))lastFocus.focus();else focusFirst()}
+const isOpen=()=>$("modal").classList.contains("open");
+function allApps(pinMode){
+  openModal("<h2>"+(pinMode?"Applications de l'accueil":"Toutes les applications")+"</h2><p>"+(pinMode?"OK pour ajouter ou retirer une appli de l'accueil (9 au maximum).":"Choisissez une appli et appuyez sur OK.")+'</p><div class="grid" id="ag"></div>',box=>{
+    const g=box.querySelector("#ag");
+    g.innerHTML=APPS.map(a=>tileHtml(a,pinMode&&S.pins.includes(a.pkg)?" pin":"")).join("");fillIcons(g);
+    g.addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(!t)return;const p=t.dataset.pkg;
+      if(!pinMode){closeModal();openApp(p);return}
+      const i=S.pins.indexOf(p);if(i>=0)S.pins.splice(i,1);else if(S.pins.length<9)S.pins.push(p);else{toast("Maximum atteint : 9 applications");return}
+      save();t.querySelector(".art").classList.toggle("pin",S.pins.includes(p))});
+  },pinMode?renderApps:null);
+}
+function choose(title,sub,opts,cur,cb){
+  openModal("<h2>"+title+"</h2><p>"+sub+'</p><div class="cgrid" id="cg"></div>',box=>{
+    const g=box.querySelector("#cg");
+    g.innerHTML=opts.map(o=>'<button type="button" class="opt f'+(String(o[0])===String(cur)?" sel":"")+'" data-v="'+esc(o[0])+'">'+esc(o[1])+"</button>").join("");
+    g.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;cb(b.dataset.v);closeModal();settings()});
+  });
+}
+function editText(title,key,max){
+  openModal("<h2>"+title+'</h2><p>Écrivez avec la télécommande ou le téléphone, puis « Enregistrer ».</p><input class="inp f" id="ed" maxlength="'+max+'"><div class="btns"><button class="btn pri f" id="edOk" type="button">Enregistrer</button><button class="btn f" id="edNo" type="button">Annuler</button></div>',box=>{
+    const ed=box.querySelector("#ed");ed.value=S[key];
+    const ok=()=>{S[key]=ed.value.trim()||S[key];save();renderStatic();closeModal()};
+    box.querySelector("#edOk").addEventListener("click",ok);
+    box.querySelector("#edNo").addEventListener("click",closeModal);
+    ed.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ok()}});
+  });
+}
+const IDLE=[[0,"Jamais"],[2,"2 min"],[5,"5 min"],[10,"10 min"],[15,"15 min"],[30,"30 min"]];
+function settings(){
+  const t=th(),sw='<b class="sw"><i style="background:'+t.a+'"></i><i style="background:'+t.b+'"></i><i style="background:'+t.c+'"></i></b> '+t.n;
+  const rows=[["style","Style de l'accueil",esc(DarShared.styleName())],["theme","Couleurs",sw],["city","Ville",esc(city()[1])],["svcat","Écran de veille",esc(DarSaver.catName())],["idle","Veille après",(IDLE.find(x=>x[0]==S.idle)||IDLE[2])[1]],["preview","Voir l'écran de veille","Lancer"],["fmt","Format de l'heure",S.fmt==12?"12 h":"24 h"],["asr","Calcul de l'Asr",S.asr==2?"Hanafite":"Majoritaire"],["hadj","Date hégirienne",(S.hadj>0?"+":"")+S.hadj+" jour"],["name","Nom affiché",esc(S.name)],["msg","Message de la famille","Modifier"],["pins","Applis de l'accueil",S.pins.length+" applis"],["sys","Paramètres de la TV","Ouvrir"]];
+  openModal('<h2>Paramètres</h2><p>Tout est enregistré sur la TV.</p><div class="rows">'+rows.map(r=>'<button type="button" class="row f" data-k="'+r[0]+'">'+r[1]+"<span>"+r[2]+"</span></button>").join("")+"</div>",box=>{
+    box.addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;
+      if(k==="style"){closeModal();choose("Style de l'accueil","Choisissez l'apparence de l'écran d'accueil.",DarShared.STYLES.map(x=>[x[0],x[1]]),DarShared.style(),v=>{if(v!==DarShared.style())DarShared.go(v)});return}
+      if(k==="city"){closeModal();choose("Choisir la ville","Pour les horaires de prière et la météo.",CITIES.map(c=>[c[0],c[1]]),S.city,v=>{S.city=v;save();dayKey=""});return}
+      if(k==="theme"){closeModal();choose("Couleurs","Les couleurs de l'accueil.",Object.keys(THEMES).map(x=>[x,THEMES[x].n]),S.theme,v=>{S.theme=v;save();applyTheme()});return}
+      if(k==="svcat"){closeModal();choose("Écran de veille","Photos réelles (avec Internet) ou animations.",DarSaver.cats,DarSaver.getCat(),v=>DarSaver.setCat(v));return}
+      if(k==="idle"){closeModal();choose("Veille après","Se lance quand personne ne touche la télécommande.",IDLE,S.idle,v=>{S.idle=+v;save()});return}
+      if(k==="preview"){closeModal();startSaver();return}
+      if(k==="name"){closeModal();editText("Nom affiché","name",30);return}
+      if(k==="msg"){closeModal();editText("Message de la famille","msg",90);return}
+      if(k==="pins"){closeModal();allApps(true);return}
+      if(k==="sys"){if(TV){try{TV.settings()}catch(err){}}else toast("Aperçu : ici s'ouvriront les paramètres de la TV");return}
+      if(k==="fmt")S.fmt=S.fmt==12?24:12;
+      if(k==="asr")S.asr=S.asr==2?1:2;
+      if(k==="hadj")S.hadj=S.hadj>=1?-1:S.hadj+1;
+      save();dayKey="";tick();closeModal();settings();
+      const nb=$("mbox").querySelector('[data-k="'+k+'"]');if(nb)nb.focus();
+    });
+  });
+}
+
+// ---------- screensaver (shared file saver.js) ----------
+const SV={get on(){return DarSaver.on}};
+DarSaver.dream=DREAM;
+DarSaver.onStop=()=>{idleAt=Date.now()};
+DarSaver.info=()=>{const now=new Date(),h=hijri(now);let k=now.getHours();if(S.fmt==12)k=k%12||12;else k=pad(k);
+  return{clk:k+":"+pad(now.getMinutes()),date:gdate(now),sub:h.d+" "+HM[h.m-1]+" "+h.y,pill:(NEXT.d?NEXT.n+" à "+hm(NEXT.d):"")+(wxOk()?"  ·  "+wx.t+"° "+WX(wx.c):""),hues:th().h}};
+function startSaver(){DarSaver.start()}
+function stopSaver(){DarSaver.stop()}
+
+// ---------- remote-control navigation ----------
+let idleAt=Date.now();
+function focusables(){const sc=isOpen()?$("mbox"):$("stage");return[...sc.querySelectorAll(".f")].filter(e=>e.offsetParent!==null&&!e.disabled)}
+function focusFirst(){const t=$("apps").querySelector(".f");if(t)t.focus()}
+function move(dir){
+  const list=focusables(),cur=document.activeElement;
+  if(!list.includes(cur)){if(list[0])list[0].focus();return}
+  const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
+  for(const e of list){if(e===cur)continue;const b=e.getBoundingClientRect(),dx=b.left+b.width/2-ax,dy=b.top+b.height/2-ay;let p,s;
+    if(dir==="L"){if(dx>-4)continue;p=-dx;s=Math.abs(dy)}else if(dir==="R"){if(dx<4)continue;p=dx;s=Math.abs(dy)}
+    else if(dir==="U"){if(dy>-4)continue;p=-dy;s=Math.abs(dx)}else{if(dy<4)continue;p=dy;s=Math.abs(dx)}
+    const sc=p+s*3;if(sc<bs){bs=sc;best=e}}
+  if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest"})}
+}
+window.darBack=()=>{if(SV.on&&!DREAM)stopSaver();else if(isOpen())closeModal()};
+window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();loadApps();tick()};
+window.darPause=()=>{stopSaver();window.darPaused=true};
+document.addEventListener("keydown",e=>{
+  idleAt=Date.now();
+  if(SV.on&&!DREAM){e.preventDefault();stopSaver();return}
+  const k=e.key,inInput=document.activeElement&&document.activeElement.tagName==="INPUT";
+  const map={ArrowLeft:"L",ArrowRight:"R",ArrowUp:"U",ArrowDown:"D"};
+  if(map[k]){if(inInput&&(k==="ArrowLeft"||k==="ArrowRight"))return;e.preventDefault();move(map[k]);return}
+  if(k==="Escape"||k==="GoBack"||(k==="Backspace"&&!inInput)){e.preventDefault();window.darBack()}
+},true);
+addEventListener("pointerdown",()=>{idleAt=Date.now()});
+
+// ---------- wiring ----------
+let di=Math.floor(Math.random()*DHIKR.length);
+const nextDhikr=()=>{$("dhikr").textContent=DHIKR[di];di=(di+1)%DHIKR.length};
+function renderStatic(){$("msg").textContent=S.msg;greet(new Date())}
+let tt=0;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2600)}
+$("apps").addEventListener("click",e=>{if(e.target.closest("#allBtn")){allApps(false);return}const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg)});
+$("gear").addEventListener("click",settings);
+$("saverBtn").addEventListener("click",startSaver);
+$("cDhikr").addEventListener("click",nextDhikr);
+$("cMsg").addEventListener("click",()=>editText("Message de la famille","msg",90));
+$("cOcc").addEventListener("click",()=>toast("Date hégirienne approximative, ajustable dans les paramètres"));
+$("cWx").addEventListener("click",()=>{loadWx(true);toast("Mise à jour de la météo…")});
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
+addEventListener("online",tick);addEventListener("offline",tick);
+
+applyTheme();renderStatic();nextDhikr();
+if(DREAM){tick();startSaver()}else{loadApps();tick();focusFirst()}
+setInterval(tick,1000);setInterval(nextDhikr,45000);
+}
+</script>
+</body>
+</html>

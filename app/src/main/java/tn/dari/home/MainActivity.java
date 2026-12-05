@@ -1,0 +1,273 @@
+package tn.dari.home;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ComponentCallbacks2;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.Base64;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Dar Accueil — a light TV home screen.
+ * The interface lives in assets/ (index.html opens the chosen style); this class hosts it in a WebView
+ * and gives it a small bridge ("DarTV") to list, draw and open the installed apps.
+ *
+ * Kept light on purpose:
+ *  - the app list and every icon are computed once and kept in memory (not again on each return home);
+ *  - when another app opens, the page is paused and its renderer gets low priority, so the other app runs smoothly;
+ *  - when the TV is short of memory, the caches are dropped.
+ */
+public class MainActivity extends Activity {
+
+    private WebView web;
+
+    // caches shared by all styles of the page
+    private static final ConcurrentHashMap<String, String> ART = new ConcurrentHashMap<>();
+    private static volatile String appsJson = null;
+    private static volatile long appsAt = 0;
+
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF07070B);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // full priority while visible, low priority while another app is on screen
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true);
+        }
+
+        web.setWebViewClient(new WebViewClient() {
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // Stay on the local pages; never navigate away.
+                return !url.startsWith("file:///android_asset/");
+            }
+        });
+        web.addJavascriptInterface(new Bridge(), "DarTV");
+        setContentView(web);
+        hideBars();
+
+        web.loadUrl("file:///android_asset/index.html");
+        web.requestFocus();
+    }
+
+    private void hideBars() {
+        web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        hideBars();
+        if (web != null) {
+            web.onResume();
+            web.evaluateJavascript("window.darResume&&darResume()", null);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (web != null) {
+            web.evaluateJavascript("window.darPause&&darPause()", null);
+            web.onPause(); // stops drawing and animations while another app is open
+        }
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        super.onPause();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Home pressed while we are already open: close any open window on the page.
+        if (web != null) web.evaluateJavascript("window.darBack&&darBack()", null);
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        // A home screen never exits on Back; the page closes its own windows.
+        if (web != null) web.evaluateJavascript("window.darBack&&darBack()", null);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            ART.clear();
+            if (web != null) web.clearCache(false);
+        }
+    }
+
+    /** Methods the page can call as DarTV.apps(), DarTV.banner(pkg), DarTV.icon(pkg), DarTV.open(pkg), DarTV.settings(), DarTV.keepOn(b). */
+    private class Bridge {
+
+        @JavascriptInterface
+        public String apps() {
+            // reuse the list for a minute: coming back home stays instant
+            if (appsJson != null && SystemClock.elapsedRealtime() - appsAt < 60_000) return appsJson;
+            PackageManager pm = getPackageManager();
+            JSONArray arr = new JSONArray();
+            Set<String> seen = new HashSet<>();
+            seen.add(getPackageName());
+            String[] cats = {Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER};
+            for (String cat : cats) {
+                Intent q = new Intent(Intent.ACTION_MAIN).addCategory(cat);
+                List<ResolveInfo> list = pm.queryIntentActivities(q, 0);
+                for (ResolveInfo ri : list) {
+                    String pkg = ri.activityInfo.packageName;
+                    if (seen.contains(pkg)) continue;
+                    seen.add(pkg);
+                    try {
+                        JSONObject o = new JSONObject();
+                        o.put("pkg", pkg);
+                        o.put("label", String.valueOf(ri.loadLabel(pm)));
+                        arr.put(o);
+                    } catch (Exception ignored) { }
+                }
+            }
+            appsJson = arr.toString();
+            appsAt = SystemClock.elapsedRealtime();
+            return appsJson;
+        }
+
+        @JavascriptInterface
+        public String banner(String pkg) {
+            String key = "b:" + pkg, c = ART.get(key);
+            if (c != null) return c;
+            PackageManager pm = getPackageManager();
+            Drawable d = null;
+            try {
+                Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+                if (i != null) {
+                    ResolveInfo ri = pm.resolveActivity(i, 0);
+                    if (ri != null) d = ri.activityInfo.loadBanner(pm);
+                }
+                if (d == null) {
+                    ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
+                    d = ai.loadBanner(pm);
+                }
+            } catch (Exception ignored) { }
+            String r = d == null ? "" : toDataUrl(d, 320, 180);
+            ART.put(key, r);
+            return r;
+        }
+
+        @JavascriptInterface
+        public String icon(String pkg) {
+            String key = "i:" + pkg, c = ART.get(key);
+            if (c != null) return c;
+            String r;
+            try {
+                r = toDataUrl(getPackageManager().getApplicationIcon(pkg), 160, 160);
+            } catch (Exception e) {
+                r = "";
+            }
+            ART.put(key, r);
+            return r;
+        }
+
+        @JavascriptInterface
+        public void open(final String pkg) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    PackageManager pm = getPackageManager();
+                    Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
+                    if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+                    if (i == null) return;
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                    try { startActivity(i); } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        /** Keeps the screen awake while the in-app screensaver is showing. */
+        @JavascriptInterface
+        public void keepOn(final boolean on) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void settings() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (Exception ignored) { }
+                }
+            });
+        }
+    }
+
+    private static String toDataUrl(Drawable d, int maxW, int maxH) {
+        try {
+            Bitmap bmp;
+            if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
+                bmp = ((BitmapDrawable) d).getBitmap();
+            } else {
+                int w = d.getIntrinsicWidth() > 0 ? d.getIntrinsicWidth() : maxW;
+                int h = d.getIntrinsicHeight() > 0 ? d.getIntrinsicHeight() : maxH;
+                bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                d.setBounds(0, 0, w, h);
+                d.draw(c);
+            }
+            float k = Math.min(1f, Math.min((float) maxW / bmp.getWidth(), (float) maxH / bmp.getHeight()));
+            if (k < 1f) {
+                bmp = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(bmp.getWidth() * k)),
+                        Math.max(1, Math.round(bmp.getHeight() * k)), true);
+            }
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, out);
+            return "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+}
