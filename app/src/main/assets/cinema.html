@@ -709,6 +709,7 @@ $("memBtn").addEventListener("click",()=>{if(!(TV&&TV.freeAll)){toast("Aperçu :
   $("mem").textContent="Nettoyage…";setTimeout(()=>{let n=0;try{n=TV.freeAll()}catch(e){}memShow();toast(n>0?"Turbo : "+n+" Mo libérés":"Déjà au maximum")},50)});
 setInterval(()=>{if(!window.darPaused&&!document.hidden&&!SV.on)memShow()},20000);
 try{if(TV&&TV.lite&&TV.lite())document.documentElement.classList.add("lite")}catch(e){}
+if(window.DarX&&!DREAM)DarX.remoteBtn();
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
 addEventListener("online",tick);addEventListener("offline",tick);
 

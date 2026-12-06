@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dar TV">
+<meta name="theme-color" content="#0b0b10">
+<title>Dar · Télécommande</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;background:#0b0b10;color:#f4f4f6;font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+header b{font-size:20px;letter-spacing:-.01em}
+.st{display:flex;align-items:center;gap:7px;font-size:13px;color:#a8a8b3}
+.st i{width:8px;height:8px;border-radius:50%;background:#666}.st.on i{background:#30d158}.st.off i{background:#ff453a}
+button{font:inherit;color:inherit;border:0;background:#1c1c24;border-radius:16px;cursor:pointer;transition:transform .08s,background .15s}
+button:active{transform:scale(.94);background:#2c2c38}
+.pad{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:6px auto 22px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#23232d,#17171e);box-shadow:inset 0 0 0 1px #ffffff12,0 20px 40px -20px #000}
+.pad button{position:absolute;background:transparent;border-radius:18px;width:33%;height:33%;display:grid;place-items:center}
+.pad button svg{width:30px;height:30px;stroke:#d8d8e0;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pad .u{left:33.5%;top:0}.pad .d{left:33.5%;bottom:0}.pad .l{left:0;top:33.5%}.pad .r{right:0;top:33.5%}
+.pad .ok{left:30%;top:30%;width:40%;height:40%;border-radius:50%;background:#2a2a35;font-weight:800;font-size:20px;box-shadow:inset 0 0 0 1px #ffffff18}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.row button{height:58px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:15px}
+.row svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.vol button{font-size:26px;font-weight:300}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;margin:24px 2px 10px}
+.yt{display:flex;gap:10px}
+.yt input{flex:1;min-width:0;height:52px;border-radius:16px;border:0;background:#1c1c24;color:#fff;padding:0 16px;font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+.yt button{width:64px;background:#e62117;font-weight:700}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 10px}
+.apps button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-size:12px;color:#c9c9d2}
+.apps img,.apps em{width:58px;height:58px;border-radius:15px;object-fit:cover;background:#22222b;display:grid;place-items:center;font-style:normal;font-size:22px;font-weight:800;color:#fff}
+.apps span{max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.small{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.small button{height:50px;font-weight:600;font-size:14px}
+.note{font-size:12.5px;color:#7d7d88;margin-top:22px;line-height:1.5}
+.login{position:fixed;inset:0;background:#0b0b10;display:none;flex-direction:column;justify-content:center;padding:30px;gap:16px;z-index:5}
+.login.on{display:flex}
+.login input{height:64px;border-radius:18px;border:0;background:#1c1c24;color:#fff;text-align:center;font-size:32px;letter-spacing:.4em;font-weight:700;-webkit-user-select:text;user-select:text}
+.login button{height:56px;background:#0a84ff;font-weight:700;font-size:17px}
+.login p{color:#a8a8b3;margin:0;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translate(-50%,30px);opacity:0;background:#2c2c38;padding:10px 16px;border-radius:14px;font-size:14px;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header><b>Dar Accueil</b><span class="st" id="st"><i></i><span id="stt">Connexion…</span></span></header>
+
+<div class="pad">
+  <button class="u" data-k="U" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button class="l" data-k="L" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+  <button class="ok" data-k="OK">OK</button>
+  <button class="r" data-k="R" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="d" data-k="D" aria-label="Bas"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
+
+<div class="row">
+  <button data-k="BACK"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Retour</button>
+  <button data-c="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
+  <button data-k="MENU"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>Options</button>
+</div>
+<div class="row vol">
+  <button data-c="vol" data-v="down" aria-label="Volume moins">−</button>
+  <button data-c="vol" data-v="mute" aria-label="Muet"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
+  <button data-c="vol" data-v="up" aria-label="Volume plus">+</button>
+</div>
+
+<h2>Chercher sur YouTube</h2>
+<form class="yt" id="ytf"><input id="ytq" type="search" placeholder="Une vidéo, une chanson…" enterkeyhint="search" autocomplete="off"><button type="submit">▶</button></form>
+
+<h2>Applications</h2>
+<div class="apps" id="apps"></div>
+
+<div class="small">
+  <button data-c="turbo">⚡ Turbo</button>
+  <button data-c="saver">☾ Écran de veille</button>
+</div>
+<p class="note">Les flèches et OK pilotent Dar Accueil. Dans Netflix ou YouTube, utilisez la télécommande de la TV pour naviguer : le volume, Accueil et l'ouverture des applis marchent partout.<br>Astuce : Safari → Partager → « Sur l'écran d'accueil » pour l'avoir comme une appli.</p>
+
+<div class="login" id="login">
+  <p style="font-size:20px;color:#fff;font-weight:700">Code de la télé</p>
+  <p>Sur la TV : Dar Accueil → bouton 📱 en haut.</p>
+  <input id="pin" inputmode="numeric" maxlength="4" autocomplete="one-time-code">
+  <button id="pinOk">Connecter</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+let K="";
+try{const u=new URLSearchParams(location.search).get("k");if(u){localStorage.setItem("darpin",u);history.replaceState(null,"","/")}K=localStorage.getItem("darpin")||""}catch(e){}
+let tt=0;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),1800)}
+function status(ok,t){$("st").className="st "+(ok?"on":"off");$("stt").textContent=t}
+function api(path,params){
+  const q=new URLSearchParams(Object.assign({k:K},params||{}));
+  return fetch(path+"?"+q,{cache:"no-store"}).then(r=>{if(r.status===403){showLogin();throw new Error("code")}return r.json()})
+    .then(j=>{status(true,"Connecté");return j}).catch(e=>{if(e.message!=="code")status(false,"Télé injoignable");throw e});
+}
+function showLogin(){$("login").classList.add("on");setTimeout(()=>$("pin").focus(),100)}
+$("pinOk").onclick=()=>{K=$("pin").value.trim();try{localStorage.setItem("darpin",K)}catch(e){}api("/api/ping").then(()=>{$("login").classList.remove("on");loadApps()}).catch(()=>toast("Code incorrect"))};
+$("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinOk").click()});
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-k],button[data-c]");if(!b)return;
+  if(navigator.vibrate)navigator.vibrate(8);
+  if(b.dataset.k)api("/api/cmd",{c:"key",v:b.dataset.k}).catch(()=>{});
+  else api("/api/cmd",{c:b.dataset.c,v:b.dataset.v||""}).then(j=>{if(b.dataset.c==="turbo")toast("Turbo lancé");else if(!j.ok&&b.dataset.c!=="vol")toast("Pas possible pour le moment")}).catch(()=>{});
+});
+$("ytf").addEventListener("submit",e=>{e.preventDefault();const q=$("ytq").value.trim();if(!q)return;
+  api("/api/cmd",{c:"yt",q}).then(j=>{toast(j.ok?"Recherche envoyée à la TV":"YouTube n'a pas pu s'ouvrir");if(j.ok){$("ytq").value="";$("ytq").blur()}}).catch(()=>{})});
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function loadApps(){
+  api("/api/apps").then(list=>{
+    $("apps").innerHTML=list.map(a=>'<button data-pkg="'+esc(a.pkg)+'"><img alt="" loading="lazy" src="/api/icon?k='+encodeURIComponent(K)+'&pkg='+encodeURIComponent(a.pkg)+'" onerror="this.outerHTML=\'<em>'+esc(a.label.charAt(0))+'</em>\'"><span>'+esc(a.label)+"</span></button>").join("");
+  }).catch(()=>{});
+}
+$("apps").addEventListener("click",e=>{const b=e.target.closest("[data-pkg]");if(!b)return;
+  api("/api/cmd",{c:"open",pkg:b.dataset.pkg}).then(j=>toast(j.ok?b.innerText.trim()+" s'ouvre sur la TV":"La TV n'a pas pu l'ouvrir")).catch(()=>{})});
+if(!K)showLogin();else loadApps();
+setInterval(()=>{if(!document.hidden&&K)api("/api/ping").catch(()=>{})},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&K)api("/api/ping").catch(()=>{})});
+})();
+</script>
+</body>
+</html>
