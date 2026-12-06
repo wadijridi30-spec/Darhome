@@ -520,7 +520,8 @@ function ytTrending(pkg){
   return next();
 }
 function showNews(pkg){
-  newsFor(pkg).then(list=>{if(cur!==pkg||!list.length)return;const a=APPS.find(x=>x.pkg===pkg);
+  const ap=APPS.find(x=>x.pkg===pkg);
+  (window.DarX&&ap?DarX.newsForApp(ap):newsFor(pkg)).then(list=>{if(cur!==pkg||!list.length)return;const a=ap;
     showProgs(pkg,list,/youtube/i.test(a?a.pkg+a.label:"")?"<b>Tendances</b> sur YouTube":"<b>Nouveautés</b> sur "+esc(a?a.label:""))}).catch(()=>{});
 }
 function openProg(){const p=PR.list[PR.i];if(!p)return;if(TV&&TV.openProg)TV.openProg(p.i||"",PR.pkg);else toast("Aperçu : ici s'ouvrira « "+p.t+" »")}
