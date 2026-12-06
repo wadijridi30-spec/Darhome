@@ -42,6 +42,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
 .pair div{display:flex;flex-direction:column;gap:8px}.pair b{font-size:17px}.pair small{font-size:13px;opacity:.9}
 .pair button{height:48px;background:#fff;color:#0a3ea8;font-weight:800}
 .pair input{height:56px;border-radius:14px;border:0;text-align:center;font-size:28px;letter-spacing:.35em;font-weight:800;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.perr{margin:-8px 0 16px;padding:12px 14px;border-radius:14px;background:#3a1418;color:#ffb4ab;font-size:13px;line-height:1.45;word-break:break-word;-webkit-user-select:text;user-select:text}
 .full{margin:-6px 0 14px;text-align:center;font-size:13px;color:#30d158;font-weight:600}
 .kb button{width:56px;background:#2c2c38;font-size:20px}.kb button[type=submit]{background:#0a84ff;font-weight:700;font-size:16px}
 .small{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
@@ -63,6 +64,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
   <div id="pairA"><b>Contrôle complet</b><small>Pour piloter aussi Netflix, YouTube et les menus, associez une seule fois la télécommande à la TV.</small><button id="pairGo">Associer</button></div>
   <div id="pairB" hidden><b>Code affiché sur la TV</b><small>6 caractères (chiffres et lettres A-F)</small><input id="pairCode" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="pairOk">Valider</button></div>
 </div>
+<p class="perr" id="pairErr" hidden></p>
 <div class="full" id="full" hidden>● Contrôle complet actif</div>
 
 <div class="pad">
@@ -156,11 +158,12 @@ function showAtv(j){
   $("kbT").hidden=$("kbf").hidden=!full;$("navAlt").hidden=full;
 }
 function refreshAtv(){atv({a:"status"}).then(showAtv).catch(()=>{})}
-$("pairGo").onclick=()=>{$("pairGo").textContent="Demande à la TV…";
-  atv({a:"pair"}).then(j=>{$("pairGo").textContent="Associer";if(!j.ok){toast(j.error||"La TV n'a pas répondu");return}
-    $("pairA").hidden=true;$("pairB").hidden=false;setTimeout(()=>$("pairCode").focus(),100)}).catch(()=>{$("pairGo").textContent="Associer"})};
+function perr(t){$("pairErr").hidden=!t;$("pairErr").textContent=t?"Erreur : "+t:""}
+$("pairGo").onclick=()=>{$("pairGo").textContent="Demande à la TV…";perr("");
+  atv({a:"pair"}).then(j=>{$("pairGo").textContent="Associer";if(!j.ok){perr(j.error||"La TV n'a pas répondu");return}
+    $("pairA").hidden=true;$("pairB").hidden=false;setTimeout(()=>$("pairCode").focus(),100)}).catch(e=>{$("pairGo").textContent="Associer";perr("pas de réponse de la TV ("+(e&&e.message||"réseau")+")")})};
 $("pairOk").onclick=()=>{const c=$("pairCode").value.trim();if(c.length!==6){toast("6 caractères");return}
-  atv({a:"code",v:c}).then(j=>{if(!j.ok){toast(j.error||"Code refusé");return}
+  perr("");atv({a:"code",v:c}).then(j=>{if(!j.ok){perr(j.error||"Code refusé");return}
     toast("Associée ✓");$("pairB").hidden=true;$("pairA").hidden=false;$("pairCode").value="";setTimeout(refreshAtv,1500);setTimeout(refreshAtv,4000)}).catch(()=>{})};
 $("pairCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("pairOk").click()});
 $("kbf").addEventListener("submit",e=>{e.preventDefault();const q=$("kbq").value;if(!q)return;
