@@ -137,6 +137,8 @@ button,input{font:inherit;color:inherit}
 .card{position:relative;flex:none;width:15.6rem;height:7.6rem;border-radius:1.6rem;border:.1rem solid #ffffff1f;background:var(--c,#22232b);overflow:hidden;display:flex;align-items:center;gap:1rem;padding:0 1.3rem;cursor:pointer;text-align:left}
 .card::before{content:"";position:absolute;inset:0;background:linear-gradient(160deg,#ffffff1f,transparent 60%)}
 .card img,.card em{position:relative;width:3.4rem;height:3.4rem;border-radius:.9rem;object-fit:contain;flex:none}
+.card.add{background:#ffffff10;border-style:dashed}.card.add em{font-size:2.4rem;font-weight:400}
+.mhint{font-size:1.1rem;color:#ffffffa0;margin-top:1rem}
 .card em{display:grid;place-items:center;font-style:normal;font-size:1.8rem;font-weight:800;background:#ffffff26}
 .card b{position:relative;font-size:1.4rem;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card.ban{padding:0}
@@ -372,7 +374,8 @@ function fillCards(root){
 }
 function renderRow(){
   const list=S.pins.map(p=>APPS.find(a=>a.pkg===p)).filter(Boolean);
-  $("row").innerHTML='<button class="card today f" type="button" id="today">'+TODAY_ICON+"<b>Ma journée</b></button>"+list.map(a=>cardHtml(a)).join("");
+  $("row").innerHTML='<button class="card today f" type="button" id="today">'+TODAY_ICON+"<b>Ma journée</b></button>"+list.map(a=>cardHtml(a)).join("")+
+    (list.length<12?'<button class="card add f" type="button" id="addCard"><em>+</em><b>Ajouter une appli</b></button>':"");
   fillCards($("row"));
 }
 function renderRecents(){
@@ -546,7 +549,7 @@ function openModal(html,setup,close){
 function closeModal(){$("modal").classList.remove("open");$("mbox").innerHTML="";const c=onClose;onClose=null;if(c)c();if(lastFocus&&document.body.contains(lastFocus))lastFocus.focus();else focusFirst()}
 const isOpen=()=>$("modal").classList.contains("open");
 function allApps(pinMode){
-  openModal("<h2>"+(pinMode?"Applis de la rangée":"Toutes les applis")+"</h2><p>"+(pinMode?"OK pour ajouter ou retirer une appli de l'accueil (12 au maximum).":"Choisissez une appli et appuyez sur OK.")+'</p><div class="grid" id="ag"></div>',box=>{
+  openModal("<h2>"+(pinMode?"Applis de la rangée":"Toutes les applis")+"</h2><p>"+(pinMode?"OK pour ajouter ou retirer une appli de l'accueil (12 au maximum). Maintenez OK pour plus d'options.":"Choisissez une appli et appuyez sur OK. Maintenez OK pour plus d'options.")+'</p><div class="grid" id="ag"></div>',box=>{
     const g=box.querySelector("#ag");
     g.innerHTML=APPS.map(a=>cardHtml(a,pinMode&&S.pins.includes(a.pkg)?" pin":"")).join("");fillCards(g);
     g.addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(!t)return;const p=t.dataset.pkg;
@@ -641,6 +644,37 @@ window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();tick(
   if(TV&&TV.apps()===window._appsRaw){renderRecents();return} // nothing changed: keep the screen as it is
   loadApps();const c=cur;cur="";const el=c==="today"?$("today"):$("row").querySelector('[data-pkg="'+c+'"]');(el||$("today")).focus()};
 window.darPause=()=>{stopSaver();window.darPaused=true};
+// ---------- long press on OK (or on a card with the mouse/finger): options for the app ----------
+const LP={el:null,t:0,done:false};
+function lpTarget(){const a=document.activeElement;return a&&a.dataset&&a.dataset.pkg&&a.closest(".card,.rp")?a:null}
+document.addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||SV.on)return;const el=lpTarget();if(!el)return;
+  e.preventDefault();e.stopPropagation();if(e.repeat||LP.el)return;
+  LP.el=el;LP.done=false;LP.t=setTimeout(()=>{LP.done=true;appMenu(el.dataset.pkg)},650);
+},true);
+document.addEventListener("keyup",e=>{
+  if(e.key!=="Enter"||!LP.el)return;e.preventDefault();clearTimeout(LP.t);const el=LP.el;LP.el=null;
+  if(!LP.done)el.click();
+},true);
+document.addEventListener("contextmenu",e=>{const t=e.target.closest&&e.target.closest("[data-pkg]");if(t&&t.closest(".card,.rp")){e.preventDefault();appMenu(t.dataset.pkg)}});
+function appMenu(pkg){
+  const a=APPS.find(x=>x.pkg===pkg);if(!a)return;const pinned=S.pins.includes(pkg),i=S.pins.indexOf(pkg);
+  const rm=!TV||!TV.canRemove||TV.canRemove(pkg);
+  const opts=[["open","Ouvrir"],[pinned?"unpin":"pin",pinned?"Retirer de l'accueil":"Ajouter à l'accueil"]];
+  if(pinned&&i>0)opts.push(["left","◀ Déplacer à gauche"]);if(pinned&&i<S.pins.length-1)opts.push(["right","Déplacer à droite ▶"]);
+  opts.push(["info","Infos de l'appli"]);if(rm)opts.push(["del","Désinstaller"]);
+  if(isOpen())closeModal();
+  openModal("<h2>"+esc(a.label)+'</h2><div class="cgrid" id="am">'+opts.map(o=>'<button type="button" class="opt f" data-v="'+o[0]+'">'+o[1]+"</button>").join("")+"</div>"+(rm?"":'<p class="mhint">Appli installée avec la TV : elle ne peut pas être désinstallée, seulement désactivée dans « Infos de l\'appli ».</p>'),box=>{
+    box.querySelector("#am").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;closeModal();
+      if(v==="open")openApp(pkg);
+      else if(v==="pin"){if(S.pins.length>=12){toast("Maximum atteint : 12 applis");return}S.pins.push(pkg);save();renderRow();toast(a.label+" ajoutée à l'accueil")}
+      else if(v==="unpin"){S.pins=S.pins.filter(p=>p!==pkg);save();renderRow();toast(a.label+" retirée de l'accueil")}
+      else if(v==="left"||v==="right"){const j=i+(v==="left"?-1:1);S.pins.splice(i,1);S.pins.splice(j,0,pkg);save();renderRow();const c=document.querySelector('#row [data-pkg="'+pkg+'"]');if(c)c.focus()}
+      else if(v==="info"){if(TV&&TV.appInfo)TV.appInfo(pkg);else toast("Aperçu : ici s'ouvriront les infos de "+a.label)}
+      else if(v==="del"){if(TV&&TV.uninstall)TV.uninstall(pkg);else toast("Aperçu : ici la TV proposera de désinstaller "+a.label)}
+    });
+  });
+}
 document.addEventListener("keydown",e=>{
   idleAt=Date.now();
   if(SV.on&&!DREAM){e.preventDefault();stopSaver();return}
@@ -657,7 +691,7 @@ $("row").addEventListener("focusin",e=>{const c=e.target.closest(".card");if(c)f
 let di=Math.floor(Math.random()*DHIKR.length);
 setInterval(()=>{di=(di+1)%DHIKR.length;if(cur==="today")dayLive(new Date(),true)},45000);
 let tt=0;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2600)}
-$("row").addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg);else if(e.target.closest("#today")){di=(di+1)%DHIKR.length;dayLive(new Date(),true)}});
+$("row").addEventListener("click",e=>{if(e.target.closest("#addCard")){allApps(true);return}const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg);else if(e.target.closest("#today")){di=(di+1)%DHIKR.length;dayLive(new Date(),true)}});
 $("hero").addEventListener("click",()=>{if($("hero").classList.contains("prog"))openProg()});
 $("rec").addEventListener("click",e=>{const t=e.target.closest("[data-pkg]");if(t)openApp(t.dataset.pkg)});
 $("gear").addEventListener("click",settings);
