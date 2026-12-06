@@ -329,7 +329,7 @@ final class AtvRemote {
                 }
             } catch (Exception e) {
                 lastError = stage + " : " + e.getClass().getSimpleName() + (e.getMessage() != null ? " " + e.getMessage() : "");
-                if (e instanceof javax.net.ssl.SSLException && !ready && ++sslFails >= 3) {
+                if ((e instanceof javax.net.ssl.SSLException || e.getCause() instanceof javax.net.ssl.SSLException) && !ready && ++sslFails >= 3) {
                     // refused three times in a row: the TV forgot us (data cleared), ask for a new pairing
                     prefs().edit().putBoolean("atvPaired", false).apply();
                     running = false;
