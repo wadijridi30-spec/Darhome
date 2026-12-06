@@ -84,7 +84,7 @@ final class AtvRemote {
     /** RSA key + self-signed certificate made once and kept in the app's private storage. */
     private synchronized void ensureKey() throws Exception {
         if (key != null) return;
-        java.io.File f = new java.io.File(app.getFilesDir(), "atv.p12");
+        java.io.File f = new java.io.File(app.getFilesDir(), "atv2.p12");
         KeyStore ks = KeyStore.getInstance("PKCS12");
         if (f.exists()) {
             try (InputStream is = new java.io.FileInputStream(f)) {
@@ -114,11 +114,17 @@ final class AtvRemote {
         long now = System.currentTimeMillis();
         byte[] validity = der(0x30, cat(der(0x17, fmt.format(new java.util.Date(now - 86400000L)).getBytes("US-ASCII")),
                 der(0x17, fmt.format(new java.util.Date(now + 3650L * 86400000L)).getBytes("US-ASCII"))));
+        // same extensions as the certificates of the known Android TV remotes: CA (path 0) + DNS name
+        byte[] basic = der(0x30, cat(der(0x06, new byte[]{0x55, 0x1d, 0x13}),
+                der(0x04, der(0x30, cat(der(0x01, new byte[]{(byte) 0xff}), der(0x02, new byte[]{0}))))));
+        byte[] san = der(0x30, cat(der(0x06, new byte[]{0x55, 0x1d, 0x11}),
+                der(0x04, der(0x30, der(0x82, "atvremote".getBytes("US-ASCII"))))));
         byte[] tbs = der(0x30, cat(
                 der(0xa0, der(0x02, new byte[]{2})),
-                der(0x02, BigInteger.valueOf(now).toByteArray()),
+                der(0x02, BigInteger.valueOf(1000).toByteArray()),
                 sha256Rsa, name, validity, name,
-                kp.getPublic().getEncoded()));
+                kp.getPublic().getEncoded(),
+                der(0xa3, der(0x30, cat(basic, san)))));
         java.security.Signature sg = java.security.Signature.getInstance("SHA256withRSA");
         sg.initSign(kp.getPrivate());
         sg.update(tbs);
