@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private static volatile String appsJson = null;
     /** the page on screen, for the iPhone remote (RemoteServer) */
     static volatile MainActivity live;
+    private static final String UPD_API = "https://api.github.com/repos/wadijridi30-spec/Darhome/releases/latest";
     private static volatile long appsAt = 0;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
@@ -207,6 +208,133 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+
+        // ---------------- updates from the GitHub releases ----------------
+        @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
+        }
+
+        /** looks for a newer release (at most every 6 hours unless forced) and answers with window.darUpdate({...}) */
+        @JavascriptInterface
+        public void checkUpdate(final boolean force) {
+            final android.content.SharedPreferences sp = getSharedPreferences("dar", MODE_PRIVATE);
+            if (!force && System.currentTimeMillis() - sp.getLong("updAt", 0) < 6 * 3600 * 1000L) return;
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String res;
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(UPD_API).openConnection();
+                        c.setConnectTimeout(8000);
+                        c.setReadTimeout(10000);
+                        c.setRequestProperty("Accept", "application/vnd.github+json");
+                        c.setRequestProperty("User-Agent", "DarAccueil");
+                        java.io.InputStream is = c.getInputStream();
+                        ByteArrayOutputStream b = new ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = is.read(buf)) > 0) b.write(buf, 0, n);
+                        is.close();
+                        JSONObject j = new JSONObject(b.toString("UTF-8"));
+                        String tag = j.optString("tag_name", "");
+                        int num = Integer.parseInt(tag.substring(tag.lastIndexOf('.') + 1));
+                        android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                        int cur = pi.versionCode;
+                        boolean auto = pi.versionName != null && pi.versionName.endsWith("-auto");
+                        String want = auto ? "app-auto.apk" : "app-debug.apk", url = "";
+                        JSONArray as = j.optJSONArray("assets");
+                        if (as != null) for (int i = 0; i < as.length(); i++) {
+                            JSONObject a = as.getJSONObject(i);
+                            if (want.equals(a.optString("name"))) url = a.optString("browser_download_url");
+                        }
+                        sp.edit().putLong("updAt", System.currentTimeMillis()).apply();
+                        JSONObject r = new JSONObject();
+                        r.put("has", num > cur && !url.isEmpty());
+                        r.put("ver", "1.0." + num);
+                        r.put("cur", pi.versionName);
+                        r.put("url", url);
+                        String body = j.optString("body", "");
+                        r.put("notes", body.split("\n")[0]);
+                        r.put("force", force);
+                        res = r.toString();
+                    } catch (Exception e) {
+                        res = "{\"has\":false,\"error\":true,\"force\":" + force + "}";
+                    }
+                    rJs("window.darUpdate&&darUpdate(" + res + ")");
+                }
+            }).start();
+        }
+
+        /** downloads the new APK and hands it to the Android installer (the user confirms on screen) */
+        @JavascriptInterface
+        public void installUpdate(final String url) {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                rJs("window.darUpdProg&&darUpdProg(-2,'perm')");
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                        } catch (Exception e) {
+                            new Bridge().appInfo(getPackageName());
+                        }
+                    }
+                });
+                return;
+            }
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        c.setInstanceFollowRedirects(true);
+                        c.setConnectTimeout(10000);
+                        c.setReadTimeout(20000);
+                        c.setRequestProperty("User-Agent", "DarAccueil");
+                        // GitHub sends the file from another host: follow the redirects by hand
+                        for (int hop = 0; hop < 5; hop++) {
+                            int code = c.getResponseCode();
+                            if (code / 100 != 3) break;
+                            String loc = c.getHeaderField("Location");
+                            c.disconnect();
+                            c = (java.net.HttpURLConnection) new java.net.URL(new java.net.URL(c.getURL(), loc).toString()).openConnection();
+                            c.setConnectTimeout(10000);
+                            c.setReadTimeout(20000);
+                            c.setRequestProperty("User-Agent", "DarAccueil");
+                        }
+                        long total = c.getContentLengthLong();
+                        android.content.pm.PackageInstaller pkgi = getPackageManager().getPackageInstaller();
+                        android.content.pm.PackageInstaller.SessionParams sp = new android.content.pm.PackageInstaller.SessionParams(android.content.pm.PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                        sp.setAppPackageName(getPackageName());
+                        int id = pkgi.createSession(sp);
+                        android.content.pm.PackageInstaller.Session ses = pkgi.openSession(id);
+                        java.io.InputStream is = c.getInputStream();
+                        java.io.OutputStream os = ses.openWrite("dar.apk", 0, total > 0 ? total : -1);
+                        byte[] buf = new byte[65536];
+                        long done = 0;
+                        int n, last = -1;
+                        while ((n = is.read(buf)) > 0) {
+                            os.write(buf, 0, n);
+                            done += n;
+                            int pct = total > 0 ? (int) (done * 100 / total) : 50;
+                            if (pct != last && pct % 5 == 0) { last = pct; rJs("window.darUpdProg&&darUpdProg(" + Math.min(99, pct) + ",'dl')"); }
+                        }
+                        ses.fsync(os);
+                        os.close();
+                        is.close();
+                        Intent done2 = new Intent(MainActivity.this, UpdateReceiver.class);
+                        int fl = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? 33554432 /* FLAG_MUTABLE */ : 0);
+                        android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(MainActivity.this, 7, done2, fl);
+                        rJs("window.darUpdProg&&darUpdProg(99,'install')");
+                        ses.commit(pi.getIntentSender());
+                        ses.close();
+                    } catch (Exception e) {
+                        rJs("window.darUpdProg&&darUpdProg(-1," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
+                    }
+                }
+            }).start();
+        }
 
         /** address and code of the iPhone remote */
         @JavascriptInterface

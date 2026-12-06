@@ -217,6 +217,31 @@ function remoteBtn(){
   sv.parentNode.insertBefore(b,sv);b.addEventListener("click",showRemote);
 }
 
+/* ---------------- updates (GitHub releases) ---------------- */
+const UPD={url:"",ver:""};
+const isAr=()=>!!(A&&A.ar)||document.documentElement.lang==="ar";
+function checkUpdate(force){if(TV&&TV.checkUpdate)TV.checkUpdate(!!force);else{const t=fn("toast");if(t)t(isAr()?"معاينة":"Aperçu : ici la TV cherchera une nouvelle version")}}
+window.darUpdate=j=>{
+  const t=fn("toast"),om=fn("openModal"),ar=isAr();
+  if(!j.has){if(j.force&&t)t(j.error?(ar?"ما نجمتش نشوف التحديثات":"Impossible de vérifier (Internet ?)"):(ar?"عندك آخر نسخة":"Dar Accueil est à jour")+" ("+(j.cur||"")+")");return}
+  let skip="";try{skip=localStorage.getItem("darupdskip")||""}catch(e){}
+  if(!j.force&&skip===j.ver)return;
+  if(!om||(window.DarSaver&&DarSaver.on)||(fn("isOpen")&&fn("isOpen")()&&!j.force))return;
+  UPD.url=j.url;UPD.ver=j.ver;shelfHide();
+  om("<h2>"+(ar?"نسخة جديدة ":"Nouvelle version ")+esc(j.ver)+"</h2><p>"+(j.notes?esc(j.notes):"")+"</p><p style=\"opacity:.7\">"+(ar?"عندك ":"Version actuelle : ")+esc(j.cur||"")+'</p><p id="updSt" style="font-weight:700"></p><div class="cgrid"><button type="button" class="opt f" id="updGo">'+(ar?"نزّل التحديث":"Installer maintenant")+'</button><button type="button" class="opt f" id="updNo">'+(ar?"من بعد":"Plus tard")+"</button></div>",box=>{
+    box.querySelector("#updGo").addEventListener("click",()=>{box.querySelector("#updSt").textContent=ar?"جاري التنزيل…":"Téléchargement…";if(TV&&TV.installUpdate)TV.installUpdate(UPD.url)});
+    box.querySelector("#updNo").addEventListener("click",()=>{try{localStorage.setItem("darupdskip",UPD.ver)}catch(e){}fn("closeModal")()});
+    setTimeout(()=>{const b=box.querySelector("#updGo");if(b)b.focus()},50);
+  });
+};
+window.darUpdProg=(p,st)=>{
+  const el=document.getElementById("updSt"),ar=isAr(),t=fn("toast");
+  const msg=p===-2?(ar?"فعّل «Dar Accueil» في «مصادر غير معروفة» ورجع انزل «نزّل التحديث»":"Activez « Dar Accueil » dans la page qui s'ouvre, puis revenez et appuyez encore sur « Installer maintenant »")
+    :p===-1?(ar?"صار مشكل: ":"Échec : ")+(st||""):st==="install"?(ar?"أكّد «تثبيت» في الشاشة":"Confirmez « Installer » sur l'écran de la TV")
+    :st==="ok"?(ar?"تم التحديث":"Mise à jour installée"):(ar?"تنزيل… ":"Téléchargement… ")+p+" %";
+  if(el)el.textContent=msg;else if(t&&(p<0||st==="ok"))t(msg);
+};
+
 /* called by the Apple TV, Couleurs vives and Tunisie styles */
 function setup(ad){
   A=ad;
@@ -247,5 +272,7 @@ function setup(ad){
 }
 function addTile(n,max,ar){return n<max?'<button class="tile f" type="button" id="addBtn"><span class="art" style="background:#ffffff14;border:.15rem dashed #ffffff55"><b style="font-weight:300">+</b></span><span class="tl">'+(ar?"زيد":"Ajouter")+"</span></button>":""}
 
-window.DarX={remoteBtn,showRemote,allNews,newsOf,newsForApp,resolveKind,kindOf,setup,addTile,shelfHide};
+// look for an update a few seconds after Dar Accueil opens (the TV side limits it to every 6 hours)
+if(TV&&TV.checkUpdate&&!/#veille/.test(location.hash))setTimeout(()=>checkUpdate(false),6000);
+window.DarX={checkUpdate,version:()=>{try{return TV&&TV.version?TV.version():""}catch(e){return""}},remoteBtn,showRemote,allNews,newsOf,newsForApp,resolveKind,kindOf,setup,addTile,shelfHide};
 })();

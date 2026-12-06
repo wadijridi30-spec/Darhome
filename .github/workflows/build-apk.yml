@@ -36,6 +36,7 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: Dar Accueil 1.0.${{ github.run_number }}
           make_latest: true
+          body: ${{ github.event.head_commit.message }}
           files: |
             out/app-debug.apk
             out/app-auto.apk

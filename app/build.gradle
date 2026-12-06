@@ -10,8 +10,9 @@ android {
         applicationId 'tn.dari.home'
         minSdk 21
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        // the number of the GitHub build: the app compares it with the latest release to offer updates
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '1.0.' + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
     // one fixed key, so each new APK installs over the previous one
