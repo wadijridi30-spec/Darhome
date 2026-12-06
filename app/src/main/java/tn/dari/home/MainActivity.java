@@ -106,6 +106,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "DarTV");
         live = this;
         RemoteServer.start(this);
+        AtvRemote.get().init(this);
         setContentView(web);
         hideBars();
 

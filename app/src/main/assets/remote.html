@@ -9,6 +9,7 @@
 <meta name="theme-color" content="#0b0b10">
 <title>Dar · Télécommande</title>
 <style>
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;background:#0b0b10;color:#f4f4f6;font:16px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 body{padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px)}
@@ -37,6 +38,12 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
 .apps span{max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav{display:flex;align-items:center;gap:12px;margin:4px 0 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#1e3a8a,#312e81);color:#fff;text-decoration:none}
 .nav svg{width:26px;height:26px;stroke:#fff;stroke-width:2;fill:none;flex:none}.nav span{flex:1;display:flex;flex-direction:column}.nav b{font-size:15px}.nav small{font-size:12.5px;color:#c7d2fe}.nav em{font-style:normal;font-size:26px;color:#c7d2fe}
+.pair{margin:0 0 18px;padding:16px;border-radius:18px;background:linear-gradient(135deg,#0a84ff,#5e5ce6)}
+.pair div{display:flex;flex-direction:column;gap:8px}.pair b{font-size:17px}.pair small{font-size:13px;opacity:.9}
+.pair button{height:48px;background:#fff;color:#0a3ea8;font-weight:800}
+.pair input{height:56px;border-radius:14px;border:0;text-align:center;font-size:28px;letter-spacing:.35em;font-weight:800;text-transform:uppercase;-webkit-user-select:text;user-select:text}
+.full{margin:-6px 0 14px;text-align:center;font-size:13px;color:#30d158;font-weight:600}
+.kb button{width:56px;background:#2c2c38;font-size:20px}.kb button[type=submit]{background:#0a84ff;font-weight:700;font-size:16px}
 .small{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .small button{height:50px;font-weight:600;font-size:14px}
 .note{font-size:12.5px;color:#7d7d88;margin-top:22px;line-height:1.5}
@@ -52,6 +59,12 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
 <body>
 <header><b>Dar Accueil</b><span class="st" id="st"><i></i><span id="stt">Connexion…</span></span></header>
 
+<div class="pair" id="pair" hidden>
+  <div id="pairA"><b>Contrôle complet</b><small>Pour piloter aussi Netflix, YouTube et les menus, associez une seule fois la télécommande à la TV.</small><button id="pairGo">Associer</button></div>
+  <div id="pairB" hidden><b>Code affiché sur la TV</b><small>6 caractères (chiffres et lettres A-F)</small><input id="pairCode" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="pairOk">Valider</button></div>
+</div>
+<div class="full" id="full" hidden>● Contrôle complet actif</div>
+
 <div class="pad">
   <button class="u" data-k="U" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
   <button class="l" data-k="L" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
@@ -65,13 +78,21 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
   <button data-c="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>Accueil</button>
   <button data-k="MENU"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg>Options</button>
 </div>
+<div class="row">
+  <button data-k="REW" aria-label="Reculer"><svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z"/></svg></button>
+  <button data-k="PLAY" aria-label="Lecture / pause"><svg viewBox="0 0 24 24"><path d="M6 5v14l8-7z"/><path d="M17 5v14M20 5v14"/></svg></button>
+  <button data-k="FF" aria-label="Avancer"><svg viewBox="0 0 24 24"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z"/></svg></button>
+</div>
 <div class="row vol">
   <button data-c="vol" data-v="down" aria-label="Volume moins">−</button>
   <button data-c="vol" data-v="mute" aria-label="Muet"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
   <button data-c="vol" data-v="up" aria-label="Volume plus">+</button>
 </div>
 
-<a class="nav" href="https://apps.apple.com/app/id1668755298"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span><b>Naviguer dans Netflix, YouTube…</b><small>Ouvre « Remote for Android TV »</small></span><em>›</em></a>
+<h2 id="kbT" hidden>Écrire sur la TV</h2>
+<form class="yt kb" id="kbf" hidden><input id="kbq" placeholder="Tapez ici, le texte part dans la case de la TV" autocomplete="off" enterkeyhint="send"><button type="button" id="kbDel" aria-label="Effacer">⌫</button><button type="submit">OK</button></form>
+
+<a class="nav" id="navAlt" href="https://apps.apple.com/app/id1668755298"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span><b>Naviguer dans Netflix, YouTube…</b><small>Ouvre « Remote for Android TV »</small></span><em>›</em></a>
 
 <h2>Chercher sur YouTube</h2>
 <form class="yt" id="ytf"><input id="ytq" type="search" placeholder="Une vidéo, une chanson…" enterkeyhint="search" autocomplete="off"><button type="submit">▶</button></form>
@@ -83,7 +104,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
   <button data-c="turbo">⚡ Turbo</button>
   <button data-c="saver">☾ Écran de veille</button>
 </div>
-<p class="note">Les flèches et OK pilotent Dar Accueil. Le volume, Accueil, la recherche YouTube et l'ouverture des applis marchent partout.<br><b style="color:#c9c9d2">Dans Netflix, YouTube… :</b> Android réserve la navigation à la télécommande officielle. Utilisez <b style="color:#c9c9d2">« Remote for Android TV »</b> (bouton bleu en haut) : elle marche partout, avec le clavier. Astuce : mettez-la dans le même dossier que Dar TV sur l'iPhone.<br>Astuce : Safari → Partager → « Sur l'écran d'accueil » pour l'avoir comme une appli.</p>
+<p class="note">Les flèches et OK pilotent Dar Accueil. Le volume, Accueil, la recherche YouTube et l'ouverture des applis marchent partout.<br><b style="color:#c9c9d2">Contrôle complet :</b> une fois associée (cadre bleu en haut), la télécommande pilote aussi Netflix, YouTube, les menus et le clavier de la TV.<br>Astuce : Safari → Partager → « Sur l'écran d'accueil » pour l'avoir comme une appli.</p>
 
 <div class="login" id="login">
   <p style="font-size:20px;color:#fff;font-weight:700">Code de la télé</p>
@@ -106,7 +127,7 @@ function api(path,params){
     .then(j=>{status(true,"Connecté");return j}).catch(e=>{if(e.message!=="code")status(false,"Télé injoignable");throw e});
 }
 function showLogin(){$("login").classList.add("on");setTimeout(()=>$("pin").focus(),100)}
-$("pinOk").onclick=()=>{K=$("pin").value.trim();try{localStorage.setItem("darpin",K)}catch(e){}api("/api/ping").then(()=>{$("login").classList.remove("on");loadApps()}).catch(()=>toast("Code incorrect"))};
+$("pinOk").onclick=()=>{K=$("pin").value.trim();try{localStorage.setItem("darpin",K)}catch(e){}api("/api/ping").then(()=>{$("login").classList.remove("on");loadApps();refreshAtv()}).catch(()=>toast("Code incorrect"))};
 $("pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("pinOk").click()});
 
 document.addEventListener("click",e=>{
@@ -125,7 +146,35 @@ function loadApps(){
 }
 $("apps").addEventListener("click",e=>{const b=e.target.closest("[data-pkg]");if(!b)return;
   api("/api/cmd",{c:"open",pkg:b.dataset.pkg}).then(j=>toast(j.ok?b.innerText.trim()+" s'ouvre sur la TV":"La TV n'a pas pu l'ouvrir")).catch(()=>{})});
-if(!K)showLogin();else loadApps();
+// ---- full control (pairing with the TV's remote service) ----
+function atv(params){return api("/api/atv",params)}
+function showAtv(j){
+  const full=j.paired&&j.ready;
+  $("pair").hidden=!j.supported||full||(j.paired&&!j.ready);
+  $("full").hidden=!full;$("full").textContent=full?"● Contrôle complet actif":"";
+  if(j.paired&&!j.ready){$("full").hidden=false;$("full").style.color="#ffd60a";$("full").textContent="● Connexion à la TV…"}else $("full").style.color="";
+  $("kbT").hidden=$("kbf").hidden=!full;$("navAlt").hidden=full;
+}
+function refreshAtv(){atv({a:"status"}).then(showAtv).catch(()=>{})}
+$("pairGo").onclick=()=>{$("pairGo").textContent="Demande à la TV…";
+  atv({a:"pair"}).then(j=>{$("pairGo").textContent="Associer";if(!j.ok){toast(j.error||"La TV n'a pas répondu");return}
+    $("pairA").hidden=true;$("pairB").hidden=false;setTimeout(()=>$("pairCode").focus(),100)}).catch(()=>{$("pairGo").textContent="Associer"})};
+$("pairOk").onclick=()=>{const c=$("pairCode").value.trim();if(c.length!==6){toast("6 caractères");return}
+  atv({a:"code",v:c}).then(j=>{if(!j.ok){toast(j.error||"Code refusé");return}
+    toast("Associée ✓");$("pairB").hidden=true;$("pairA").hidden=false;$("pairCode").value="";setTimeout(refreshAtv,1500);setTimeout(refreshAtv,4000)}).catch(()=>{})};
+$("pairCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("pairOk").click()});
+$("kbf").addEventListener("submit",e=>{e.preventDefault();const q=$("kbq").value;if(!q)return;
+  api("/api/cmd",{c:"text",q}).then(j=>{if(j.ok)$("kbq").value="";else toast("Placez-vous d'abord dans une case de texte sur la TV")}).catch(()=>{})});
+$("kbDel").onclick=()=>api("/api/cmd",{c:"key",v:"DEL"}).catch(()=>{});
+// hold an arrow to repeat it
+let rep=0;
+document.querySelectorAll(".pad [data-k]:not(.ok)").forEach(b=>{
+  const go=()=>api("/api/cmd",{c:"key",v:b.dataset.k}).catch(()=>{});
+  b.addEventListener("touchstart",()=>{clearInterval(rep);rep=setTimeout(()=>{rep=setInterval(go,170)},450)},{passive:true});
+  ["touchend","touchcancel"].forEach(t=>b.addEventListener(t,()=>{clearTimeout(rep);clearInterval(rep)}));
+});
+if(!K)showLogin();else{loadApps();refreshAtv()}
+setInterval(()=>{if(!document.hidden&&K)refreshAtv()},10000);
 setInterval(()=>{if(!document.hidden&&K)api("/api/ping").catch(()=>{})},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&K)api("/api/ping").catch(()=>{})});
 })();

@@ -145,6 +145,17 @@ final class RemoteServer extends Thread {
                     }
                     break;
                 }
+                case "/api/atv": {
+                    AtvRemote a = AtvRemote.get();
+                    String act = qs.get("a");
+                    boolean ok = true;
+                    if ("pair".equals(act)) ok = a.startPairing();
+                    else if ("code".equals(act)) ok = a.finishPairing(qs.get("v"));
+                    else if ("forget".equals(act)) a.forget();
+                    json(out, "{\"ok\":" + ok + ",\"supported\":" + a.supported() + ",\"paired\":" + a.paired() + ",\"ready\":" + a.ready()
+                            + ",\"error\":" + org.json.JSONObject.quote(ok ? "" : a.error()) + "}");
+                    break;
+                }
                 case "/api/cmd":
                     json(out, "{\"ok\":" + cmd(m, qs) + "}");
                     break;
@@ -162,10 +173,17 @@ final class RemoteServer extends Thread {
         if (c == null) return false;
         try {
             switch (c) {
-                case "key":
-                    if (m == null || v == null || !v.matches("[A-Z]{1,6}")) return false;
+                case "key": {
+                    if (v == null || !v.matches("[A-Z]{1,6}")) return false;
+                    // paired with the TV remote service: the key goes to the whole system (Netflix, YouTube...)
+                    Integer code = KEYS.get(v);
+                    if (code != null && AtvRemote.get().key(code)) return true;
+                    if (m == null) return false;
                     m.rJs("window.darRemote&&darRemote('" + v + "')");
                     return true;
+                }
+                case "text":
+                    return AtvRemote.get().text(qs.get("q"));
                 case "home":
                     front();
                     return true;
@@ -219,6 +237,13 @@ final class RemoteServer extends Thread {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static final Map<String, Integer> KEYS = new HashMap<>();
+    static {
+        KEYS.put("U", 19); KEYS.put("D", 20); KEYS.put("L", 21); KEYS.put("R", 22); KEYS.put("OK", 23);
+        KEYS.put("BACK", 4); KEYS.put("PLAY", 85); KEYS.put("DEL", 67); KEYS.put("ENTER", 66);
+        KEYS.put("REW", 89); KEYS.put("FF", 90); KEYS.put("SEARCH", 84); KEYS.put("INFO", 165);
     }
 
     private void front() {
