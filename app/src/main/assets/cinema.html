@@ -486,17 +486,22 @@ function newsKind(a){const s=((a.pkg||"")+" "+(a.label||"")).toLowerCase();
 function newsFor(pkg){
   const a=APPS.find(x=>x.pkg===pkg),k=a&&newsKind(a);if(!k)return Promise.resolve([]);
   if(k[0]==="tm"&&!tmdbKey())return Promise.resolve([]);
-  const ck="darnw_"+k.join("_");let c=null;try{c=JSON.parse(localStorage.getItem(ck)||"null")}catch(e){}
+  const ck="darnw2_"+k.join("_");let c=null;try{c=JSON.parse(localStorage.getItem(ck)||"null")}catch(e){}
   if(c&&c.list&&c.list.length&&Date.now()-c.at<3*3600e3)return Promise.resolve(c.list);
   const p=(k[0]==="yt"?ytTrending(pkg):tmdbNew(k[1])).then(list=>{list=list.slice(0,12);if(list.length)try{localStorage.setItem(ck,JSON.stringify({at:Date.now(),list}))}catch(e){}return list});
   return c&&c.list&&c.list.length?(p.catch(()=>{}),Promise.resolve(c.list)):p.catch(()=>[]);
 }
 function tmdbNew(prov){
   const key=tmdbKey(),since=new Date(Date.now()-300*864e5).toISOString().slice(0,10);
-  const q=(type,reg)=>getJ("https://api.themoviedb.org/3/discover/"+type+"?api_key="+encodeURIComponent(key)+"&language=fr-FR&sort_by=popularity.desc&with_watch_providers="+prov+"&watch_region="+reg+"&with_watch_monetization_types=flatrate&"+(type==="tv"?"first_air_date.gte=":"primary_release_date.gte=")+since)
+  const q=(type,reg,all)=>getJ("https://api.themoviedb.org/3/discover/"+type+"?api_key="+encodeURIComponent(key)+"&language=fr-FR&sort_by=popularity.desc&with_watch_providers="+prov+"&watch_region="+reg+"&with_watch_monetization_types=flatrate"+(all?"":"&"+(type==="tv"?"first_air_date.gte=":"primary_release_date.gte=")+since))
     .then(j=>(j.results||[]).filter(x=>x.backdrop_path).map(x=>({t:x.title||x.name,d:((x.release_date||x.first_air_date||"").slice(0,4)+(type==="tv"?" · Série":" · Film")+(x.overview?" · "+x.overview:"")),a:"https://image.tmdb.org/t/p/w1280"+x.backdrop_path,i:"",w:false,s:"Source : TMDB",p:x.popularity||0}))).catch(()=>[]);
-  const both=reg=>Promise.all([q("tv",reg),q("movie",reg)]).then(([t,m])=>{const out=[];for(let i=0;i<Math.max(t.length,m.length);i++){if(t[i])out.push(t[i]);if(m[i])out.push(m[i])}return out});
-  return both("TN").then(l=>l.length>=5?l:both("FR"));
+  const both=(reg,all)=>Promise.all([q("tv",reg,all),q("movie",reg,all)]).then(([t,m])=>{const out=[];for(let i=0;i<Math.max(t.length,m.length);i++){if(t[i])out.push(t[i]);if(m[i])out.push(m[i])}return out});
+  // Shahid lives in the Gulf / Egypt catalogues; the others in Europe. New titles first, then the most watched ones.
+  const regs=prov===1715?["TN","AE","SA","EG"]:["TN","FR"],steps=[];regs.forEach(r=>steps.push([r,false]));regs.forEach(r=>steps.push([r,true]));
+  let i=0,acc=[];const seen={};
+  const next=()=>{if(acc.length>=8||i>=steps.length)return Promise.resolve(acc);const st=steps[i++];
+    return both(st[0],st[1]).then(l=>{l.forEach(x=>{if(!seen[x.t]){seen[x.t]=1;acc.push(x)}});return next()})};
+  return next();
 }
 function ytTrending(pkg){
   const mk=v=>({t:v.t,d:v.c?"Chaîne : "+v.c:"",a:"https://i.ytimg.com/vi/"+v.id+"/maxresdefault.jpg",f:"https://i.ytimg.com/vi/"+v.id+"/hqdefault.jpg",
