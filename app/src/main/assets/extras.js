@@ -184,38 +184,7 @@ function turbo(btn){
     A.toast((n>0?T("freed").replace("{n}",n):T("fullmem"))+g)},50);
 }
 
-/* ---------------- iPhone remote (Safari on the same Wi-Fi) ---------------- */
 const fn=n=>(A&&A[n])||window[n];
-window.darRemote=c=>{
-  const keys={L:"ArrowLeft",R:"ArrowRight",U:"ArrowUp",D:"ArrowDown"};
-  if(keys[c]){document.dispatchEvent(new KeyboardEvent("keydown",{key:keys[c],bubbles:true,cancelable:true}));return}
-  const ae=document.activeElement;
-  if(c==="OK"){if(window.DarSaver&&DarSaver.on&&!DarSaver.dream){DarSaver.stop();return}if(ae&&ae!==document.body)ae.click();return}
-  if(c==="BACK"){if(window.darBack)darBack();else document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));return}
-  if(c==="MENU"){if(ae&&ae.dataset&&ae.dataset.pkg){if(A)appMenu(ae.dataset.pkg);else if(window.appMenu)window.appMenu(ae.dataset.pkg)}return}
-  if(c==="SAVER"){if(window.startSaver)startSaver();else if(window.DarSaver)DarSaver.start();return}
-  if(c==="TURBO"){if(TV&&TV.freeAll){let n=0;try{n=TV.freeAll()}catch(e){}const t=fn("toast");if(t)t(n>0?T("freed").replace("{n}",n):T("fullmem"))}}
-};
-function showRemote(){
-  const om=fn("openModal"),ar=A&&A.ar;if(!om)return;
-  let r={url:"",pin:"----",over:true};try{if(TV&&TV.remoteInfo)r=JSON.parse(TV.remoteInfo())}catch(e){}
-  if(!TV)r={url:"http://192.168.1.20:8090",pin:"4821",over:true};
-  const full=r.url?r.url+"/?k="+r.pin:"";
-  const qr=full?'<img alt="" style="width:15rem;height:15rem;border-radius:1rem;background:#fff;padding:.8rem;flex:none" src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=0&data='+encodeURIComponent(full)+'">':"";
-  const txt=ar?
-    '<p>صوّر الكود بكاميرا الـiPhone (لازم نفس الـWi-Fi متاع التلفزة)، وإلا اكتب في Safari:</p><p style="font-size:1.6rem;font-weight:800;direction:ltr">'+(r.url||"Wi-Fi ؟")+'</p><p>الكود: <b style="font-size:1.8rem;letter-spacing:.2em">'+r.pin+"</b></p>"
-   :'<p>Scannez avec l\'appareil photo de l\'iPhone (même Wi-Fi que la TV), ou tapez dans Safari :</p><p style="font-size:1.6rem;font-weight:800">'+(r.url||"Wi-Fi introuvable")+'</p><p>Code : <b style="font-size:1.8rem;letter-spacing:.2em">'+r.pin+"</b></p>";
-  const over=r.over?"":'<button type="button" class="opt f" id="rmOver" style="margin-top:1rem">'+(ar?"سماح باش الـiPhone يحلّ التطبيقات":"Autoriser l\'iPhone à ouvrir les applis")+"</button>";
-  om("<h2>"+(ar?"ريموت بالـiPhone":"Télécommande iPhone")+'</h2><div style="display:flex;gap:2rem;align-items:center">'+qr+"<div>"+txt+over+"</div></div>",box=>{
-    const b=box.querySelector("#rmOver");if(b){b.addEventListener("click",()=>{if(TV&&TV.askOverlay)TV.askOverlay()});b.focus()}
-  });
-}
-function remoteBtn(){
-  const sv=document.getElementById("saverBtn");if(!sv||document.getElementById("remoteBtn"))return;
-  const b=document.createElement("button");b.type="button";b.id="remoteBtn";b.className=sv.className.indexOf("ib")>=0||sv.className.indexOf("round")>=0?sv.className:sv.className+" ib";b.setAttribute("aria-label","Télécommande iPhone");
-  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>';
-  sv.parentNode.insertBefore(b,sv);b.addEventListener("click",showRemote);
-}
 
 /* ---------------- updates (GitHub releases) ---------------- */
 const UPD={url:"",ver:""};
@@ -252,7 +221,6 @@ function setup(ad){
   if(sv){const b=document.createElement("button");b.type="button";b.id="turboBtn";b.className=sv.className;b.setAttribute("aria-label","Turbo");
     b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
     sv.parentNode.insertBefore(b,sv);b.addEventListener("click",()=>turbo(b))}
-  remoteBtn();
   // shelf follows the focus
   document.addEventListener("focusin",e=>{const t=e.target;if(!ad.shelf)return;
     if(t&&t.dataset&&t.dataset.pkg&&t.closest("#apps"))shelfFor(t.dataset.pkg);else shelfHide()});
@@ -274,5 +242,5 @@ function addTile(n,max,ar){return n<max?'<button class="tile f" type="button" id
 
 // look for an update a few seconds after Dar Accueil opens (the TV side limits it to every 6 hours)
 if(TV&&TV.checkUpdate&&!/#veille/.test(location.hash))setTimeout(()=>checkUpdate(false),6000);
-window.DarX={checkUpdate,version:()=>{try{return TV&&TV.version?TV.version():""}catch(e){return""}},remoteBtn,showRemote,allNews,newsOf,newsForApp,resolveKind,kindOf,setup,addTile,shelfHide};
+window.DarX={checkUpdate,version:()=>{try{return TV&&TV.version?TV.version():""}catch(e){return""}},allNews,newsOf,newsForApp,resolveKind,kindOf,setup,addTile,shelfHide};
 })();

@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
     // caches shared by all styles of the page
     private static final ConcurrentHashMap<String, String> ART = new ConcurrentHashMap<>();
     private static volatile String appsJson = null;
-    /** the page on screen, for the iPhone remote (RemoteServer) */
+    /** the page on screen (used by the updater) */
     static volatile MainActivity live;
     private static final String UPD_API = "https://api.github.com/repos/wadijridi30-spec/Darhome/releases/latest";
     private static volatile long appsAt = 0;
@@ -105,8 +105,6 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new Bridge(), "DarTV");
         live = this;
-        RemoteServer.start(this);
-        AtvRemote.get().init(this);
         setContentView(web);
         hideBars();
 
@@ -196,9 +194,7 @@ public class MainActivity extends Activity {
     }
 
     /** Methods the page can call as DarTV.apps(), DarTV.banner(pkg), DarTV.icon(pkg), DarTV.open(pkg), DarTV.settings(), DarTV.keepOn(b). */
-    // ---- used by the iPhone remote ----
-    String rApps() { return new Bridge().apps(); }
-    String rIcon(String pkg) { return pkg == null ? "" : new Bridge().icon(pkg); }
+    // ---- used by the updater ----
     void rJs(final String js) {
         runOnUiThread(new Runnable() {
             @Override
@@ -336,30 +332,6 @@ public class MainActivity extends Activity {
                 }
             }).start();
         }
-
-        /** address and code of the iPhone remote */
-        @JavascriptInterface
-        public String remoteInfo() {
-            String ip = RemoteServer.ip();
-            boolean over = Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(MainActivity.this);
-            return "{\"url\":\"" + (ip == null ? "" : "http://" + ip + ":" + RemoteServer.PORT) + "\",\"pin\":\"" + RemoteServer.pin(MainActivity.this) + "\",\"over\":" + over + "}";
-        }
-
-        /** lets the remote bring Dar Accueil or an app to the screen while another app is playing */
-        @JavascriptInterface
-        public void askOverlay() {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                    } catch (Exception e) {
-                        new Bridge().appInfo(getPackageName());
-                    }
-                }
-            });
-        }
-
 
         @JavascriptInterface
         public String apps() {
