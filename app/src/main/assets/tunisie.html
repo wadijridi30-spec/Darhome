@@ -385,7 +385,10 @@ function move(dir){
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:"nearest"})}
 }
 window.darBack=()=>{if(SV.on&&!DREAM)stopSaver();else if(isOpen())closeModal()};
-window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();if(!(TV&&TV.apps()===window._appsRaw))loadApps();tick()}; // rebuild the apps only if they changed
+window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();
+  if(!(TV&&TV.apps()===window._appsRaw)){const ae=document.activeElement,pk=ae&&ae.dataset&&ae.dataset.pkg;loadApps();
+    const el=pk&&document.querySelector('[data-pkg="'+pk+'"]');if(el)el.focus();else if(!document.activeElement||document.activeElement===document.body)focusFirst()}
+  tick()}; // rebuild the apps only if they changed
 window.darPause=()=>{stopSaver();window.darPaused=true};
 document.addEventListener("keydown",e=>{
   idleAt=Date.now();

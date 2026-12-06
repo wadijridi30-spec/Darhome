@@ -49,6 +49,7 @@ button,input{font:inherit;color:inherit}
   <div class="chips">
     <span class="chip" id="prev" hidden>Aperçu</span>
     <span class="chip">0 pub</span>
+    <button class="chip f" id="memBtn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span id="mem">Turbo</span></button>
     <span class="chip"><i class="dot" id="netdot"></i><span id="net">Wi-Fi</span></span>
     <button class="chip f" id="gtvBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Google TV</button>
     <button class="chip f" id="gear" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8" stroke-width="3.4" stroke-dasharray="3.1 3.2"/></svg>Réglages</button>
@@ -100,6 +101,7 @@ button,input{font:inherit;color:inherit}
 .hero .acr{position:absolute;right:2.2rem;top:1.7rem;max-width:24rem;font-size:.85rem;color:#ffffffa0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 .1rem .4rem #000}
 .pdots i{width:.6rem;height:.6rem;border-radius:50%;background:#ffffff66}.pdots i.on{width:1.6rem;border-radius:99rem;background:#fff}
 #bgA.raw,#bgB.raw{filter:blur(24px) brightness(.7)}
+.lite .hero .aph img.on{animation:none}.lite #bgA.raw,.lite #bgB.raw{filter:brightness(.6)}.lite *{transition-duration:.12s!important}
 .play{display:grid;place-items:center;width:4.6rem;height:4.6rem;border-radius:50%;background:#fff;color:#111;flex:none}
 .play svg{width:2rem;height:2rem;margin-left:.3rem}
 .hero .hc .play{color:#111}
@@ -384,8 +386,8 @@ function renderRecents(){
 }
 function openApp(pkg){
   const a=APPS.find(x=>x.pkg===pkg);
-  S.recent=[pkg].concat(S.recent.filter(p=>p!==pkg)).slice(0,3);save();renderRecents();
   if(TV){try{TV.open(pkg)}catch(e){toast("Impossible d'ouvrir l'application")}}else toast("Aperçu : ici s'ouvrira "+(a?a.label:"l'application"));
+  setTimeout(()=>{S.recent=[pkg].concat(S.recent.filter(p=>p!==pkg)).slice(0,3);save();renderRecents()},400); // after the app is on screen
 }
 
 // ---------- hero + background follow the focus ----------
@@ -444,7 +446,7 @@ function ambiance(pkg){
     const ph=document.createElement("div");ph.className="aph";ph.innerHTML='<img alt=""><img alt="">';H.insertBefore(ph,H.firstChild);
     const cr=document.createElement("div");cr.className="acr";H.appendChild(cr);
     H.classList.add("amb");amNext();clearInterval(AM.t);
-    AM.t=setInterval(()=>{if(cur!==AM.pkg||SV.on||window.darPaused||!H.classList.contains("amb")){clearInterval(AM.t);return}amNext()},8000);
+    AM.t=setInterval(()=>{if(cur!==AM.pkg||!H.classList.contains("amb")){clearInterval(AM.t);return}if(SV.on||window.darPaused||document.hidden)return;amNext()},8000);
   });
 }
 function amNext(){
@@ -471,13 +473,13 @@ function showProgs(pkg,given,label){
   const a=APPS.find(x=>x.pkg===pkg),H=$("hero");PR.list=list;PR.i=0;PR.pkg=pkg;clearInterval(AM.t);H.classList.remove("amb");
   H.classList.add("f","prog");H.setAttribute("tabindex","0");
   $("ttlSub").innerHTML=(label||"Recommandé par <b>"+esc(a?a.label:"")+"</b>")+" · <b>▲</b> puis <b>OK</b> pour regarder";
-  drawProg();clearInterval(PR.t);if(list.length>1)PR.t=setInterval(()=>{if(cur!==PR.pkg||SV.on){clearInterval(PR.t);return}PR.i=(PR.i+1)%PR.list.length;drawProg()},7000);
+  drawProg();clearInterval(PR.t);if(list.length>1)PR.t=setInterval(()=>{if(cur!==PR.pkg){clearInterval(PR.t);return}if(SV.on||window.darPaused||document.hidden)return;PR.i=(PR.i+1)%PR.list.length;drawProg()},7000);
 }
 function drawProg(){
   const H=$("hero"),p=PR.list[PR.i],src=posterSrc(p.a),a=APPS.find(x=>x.pkg===PR.pkg);if(!src)return;
   H.innerHTML='<img class="hb pv" alt="" src="'+esc(src)+'"'+(p.f?' data-f="'+esc(p.f)+'" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=\'\'}"':"")+'><div class="hg"></div><div class="hc"><div><span class="pt">'+(p.w?"Reprendre · ":"")+esc(a?a.label:"")+'</span><br><b>'+esc(p.t)+"</b>"+(p.d?'<br><span>'+esc(p.d.slice(0,90))+"</span>":"")+'</div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>'+
     (p.s?'<div class="acr" style="top:auto;bottom:.6rem">'+esc(p.s)+"</div>":"")+(PR.list.length>1?'<div class="pdots">'+PR.list.map((x,k)=>'<i class="'+(k===PR.i?"on":"")+'"></i>').join("")+"</div>":"");
-  setBg(src);
+  if(/^data:/.test(src))setBg(src); // remote posters: keep the light background of the app (no costly blur)
 }
 // ---------- what is new right now: films & series of the streaming app (TMDB), trending videos (YouTube) ----------
 const STREAMS=[[/netflix/,8],[/amazonvideo|prime ?video/,119],[/disney/,337],[/shahid/,1715],[/apple ?tv|com\.apple\.atve/,350]];
@@ -640,7 +642,7 @@ function move(dir){
   if(best){best.focus({preventScroll:true});best.scrollIntoView({block:"nearest",inline:best.classList.contains("card")&&!isOpen()?"center":"nearest"})}
 }
 window.darBack=()=>{if(SV.on&&!DREAM)stopSaver();else if(isOpen())closeModal();else{const t=$("today");if(t&&document.activeElement!==t){t.focus();t.scrollIntoView({inline:"center",block:"nearest"})}}};
-window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();tick();
+window.darResume=()=>{window.darPaused=false;stopSaver();idleAt=Date.now();tick();setTimeout(memShow,300);
   if(TV&&TV.apps()===window._appsRaw){renderRecents();return} // nothing changed: keep the screen as it is
   loadApps();const c=cur;cur="";const el=c==="today"?$("today"):$("row").querySelector('[data-pkg="'+c+'"]');(el||$("today")).focus()};
 window.darPause=()=>{stopSaver();window.darPaused=true};
@@ -662,7 +664,7 @@ function appMenu(pkg){
   const rm=!TV||!TV.canRemove||TV.canRemove(pkg);
   const opts=[["open","Ouvrir"],[pinned?"unpin":"pin",pinned?"Retirer de l'accueil":"Ajouter à l'accueil"]];
   if(pinned&&i>0)opts.push(["left","◀ Déplacer à gauche"]);if(pinned&&i<S.pins.length-1)opts.push(["right","Déplacer à droite ▶"]);
-  opts.push(["info","Infos de l'appli"]);if(rm)opts.push(["del","Désinstaller"]);
+  opts.push(["close","Fermer l'appli"]);opts.push(["info","Infos de l'appli"]);if(rm)opts.push(["del","Désinstaller"]);
   if(isOpen())closeModal();
   openModal("<h2>"+esc(a.label)+'</h2><div class="cgrid" id="am">'+opts.map(o=>'<button type="button" class="opt f" data-v="'+o[0]+'">'+o[1]+"</button>").join("")+"</div>"+(rm?"":'<p class="mhint">Appli installée avec la TV : elle ne peut pas être désinstallée, seulement désactivée dans « Infos de l\'appli ».</p>'),box=>{
     box.querySelector("#am").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;closeModal();
@@ -670,6 +672,7 @@ function appMenu(pkg){
       else if(v==="pin"){if(S.pins.length>=12){toast("Maximum atteint : 12 applis");return}S.pins.push(pkg);save();renderRow();toast(a.label+" ajoutée à l'accueil")}
       else if(v==="unpin"){S.pins=S.pins.filter(p=>p!==pkg);save();renderRow();toast(a.label+" retirée de l'accueil")}
       else if(v==="left"||v==="right"){const j=i+(v==="left"?-1:1);S.pins.splice(i,1);S.pins.splice(j,0,pkg);save();renderRow();const c=document.querySelector('#row [data-pkg="'+pkg+'"]');if(c)c.focus()}
+      else if(v==="close"){if(TV&&TV.close){TV.close(pkg);setTimeout(memShow,500)}toast(a.label+" fermée")}
       else if(v==="info"){if(TV&&TV.appInfo)TV.appInfo(pkg);else toast("Aperçu : ici s'ouvriront les infos de "+a.label)}
       else if(v==="del"){if(TV&&TV.uninstall)TV.uninstall(pkg);else toast("Aperçu : ici la TV proposera de désinstaller "+a.label)}
     });
@@ -698,11 +701,17 @@ $("gear").addEventListener("click",settings);
 $("gtvBtn").addEventListener("click",()=>{if(TV&&TV.stockHome)TV.stockHome();else toast("Aperçu : ici s'ouvrira l'écran Google TV")});
 $("allTop").addEventListener("click",()=>allApps(false));
 $("saverBtn").addEventListener("click",startSaver);
+// ---------- Turbo: free memory by closing the apps left in the background ----------
+function memShow(){if(!(TV&&TV.mem))return;try{const m=JSON.parse(TV.mem());if(m.avail)$("mem").textContent=(m.avail/1024).toFixed(1).replace(".",",")+" Go libres"}catch(e){}}
+$("memBtn").addEventListener("click",()=>{if(!(TV&&TV.freeAll)){toast("Aperçu : ici les applis en arrière-plan seront fermées");return}
+  $("mem").textContent="Nettoyage…";setTimeout(()=>{let n=0;try{n=TV.freeAll()}catch(e){}memShow();toast(n>0?"Turbo : "+n+" Mo libérés":"Déjà au maximum")},50)});
+setInterval(()=>{if(!window.darPaused&&!document.hidden&&!SV.on)memShow()},20000);
+try{if(TV&&TV.lite&&TV.lite())document.documentElement.classList.add("lite")}catch(e){}
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
 addEventListener("online",tick);addEventListener("offline",tick);
 
 applyAcc();
-if(DREAM){tick();startSaver()}else{loadApps();tick();focusFirst()}
+if(DREAM){tick();startSaver()}else{loadApps();tick();focusFirst();setTimeout(memShow,800)}
 setInterval(tick,1000);
 }
 </script>

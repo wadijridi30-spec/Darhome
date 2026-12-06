@@ -2,6 +2,7 @@ package tn.dari.home;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentCallbacks2;
 import android.content.Context;
@@ -409,6 +410,62 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        @JavascriptInterface
+        public String mem() {
+            try {
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                return "{\"avail\":" + (mi.availMem >> 20) + ",\"total\":" + (mi.totalMem >> 20) + ",\"low\":" + mi.lowMemory + "}";
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
+
+        /** Small TVs (2 GB or less): the page turns off its heaviest effects. */
+        @JavascriptInterface
+        public boolean lite() {
+            try {
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                return am.isLowRamDevice() || mi.totalMem < 2600L * 1024 * 1024;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        /** Closes an app that runs in the background (the one on screen is never touched). */
+        @JavascriptInterface
+        public void close(String pkg) {
+            try {
+                ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).killBackgroundProcesses(pkg);
+            } catch (Exception ignored) { }
+        }
+
+        /** Closes every app left in the background and returns the memory freed, in MB. */
+        @JavascriptInterface
+        public int freeAll() {
+            try {
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                long before = mi.availMem;
+                List<ApplicationInfo> list = getPackageManager().getInstalledApplications(0);
+                String me = getPackageName();
+                for (ApplicationInfo ai : list) {
+                    if (ai.packageName.equals(me)) continue;
+                    if ((ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0 && (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) == 0) continue;
+                    try { am.killBackgroundProcesses(ai.packageName); } catch (Exception ignored) { }
+                }
+                SystemClock.sleep(400);
+                am.getMemoryInfo(mi);
+                return (int) Math.max(0, (mi.availMem - before) >> 20);
+            } catch (Exception e) {
+                return 0;
+            }
         }
 
         @JavascriptInterface
