@@ -35,6 +35,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
 .apps button{background:transparent;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0;font-size:12px;color:#c9c9d2}
 .apps img,.apps em{width:58px;height:58px;border-radius:15px;object-fit:cover;background:#22222b;display:grid;place-items:center;font-style:normal;font-size:22px;font-weight:800;color:#fff}
 .apps span{max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav{display:flex;align-items:center;gap:12px;margin:4px 0 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,#1e3a8a,#312e81);color:#fff;text-decoration:none}
+.nav svg{width:26px;height:26px;stroke:#fff;stroke-width:2;fill:none;flex:none}.nav span{flex:1;display:flex;flex-direction:column}.nav b{font-size:15px}.nav small{font-size:12.5px;color:#c7d2fe}.nav em{font-style:normal;font-size:26px;color:#c7d2fe}
 .small{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
 .small button{height:50px;font-weight:600;font-size:14px}
 .note{font-size:12.5px;color:#7d7d88;margin-top:22px;line-height:1.5}
@@ -69,6 +71,8 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
   <button data-c="vol" data-v="up" aria-label="Volume plus">+</button>
 </div>
 
+<a class="nav" href="https://apps.apple.com/app/id1668755298"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span><b>Naviguer dans Netflix, YouTube…</b><small>Ouvre « Remote for Android TV »</small></span><em>›</em></a>
+
 <h2>Chercher sur YouTube</h2>
 <form class="yt" id="ytf"><input id="ytq" type="search" placeholder="Une vidéo, une chanson…" enterkeyhint="search" autocomplete="off"><button type="submit">▶</button></form>
 
@@ -79,7 +83,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
   <button data-c="turbo">⚡ Turbo</button>
   <button data-c="saver">☾ Écran de veille</button>
 </div>
-<p class="note">Les flèches et OK pilotent Dar Accueil. Le volume, Accueil, la recherche YouTube et l'ouverture des applis marchent partout.<br><b style="color:#c9c9d2">Dans Netflix, YouTube… :</b> Android réserve la navigation à la télécommande officielle. Utilisez l'appli gratuite <b style="color:#c9c9d2">« Google TV »</b> de l'App Store (bouton télécommande en bas à droite) : elle marche partout, avec le clavier.<br>Astuce : Safari → Partager → « Sur l'écran d'accueil » pour l'avoir comme une appli.</p>
+<p class="note">Les flèches et OK pilotent Dar Accueil. Le volume, Accueil, la recherche YouTube et l'ouverture des applis marchent partout.<br><b style="color:#c9c9d2">Dans Netflix, YouTube… :</b> Android réserve la navigation à la télécommande officielle. Utilisez <b style="color:#c9c9d2">« Remote for Android TV »</b> (bouton bleu en haut) : elle marche partout, avec le clavier. Astuce : mettez-la dans le même dossier que Dar TV sur l'iPhone.<br>Astuce : Safari → Partager → « Sur l'écran d'accueil » pour l'avoir comme une appli.</p>
 
 <div class="login" id="login">
   <p style="font-size:20px;color:#fff;font-weight:700">Code de la télé</p>
