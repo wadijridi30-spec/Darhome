@@ -3,8 +3,6 @@ package tn.dari.home;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -22,7 +20,6 @@ import java.security.cert.Certificate;
 import java.security.cert.X509Certificate;
 import java.security.interfaces.RSAPublicKey;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +30,6 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509KeyManager;
 import javax.net.ssl.X509TrustManager;
-import javax.security.auth.x500.X500Principal;
 
 /**
  * Talks to the TV's own "Android TV Remote Service" (Android TV Remote protocol v2, the one used by the
@@ -80,41 +76,86 @@ final class AtvRemote {
 
     // ------------------------------------------------------------------ keys & TLS
 
-    private KeyStore ks() throws Exception {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        return ks;
+    private PrivateKey key;
+    private X509Certificate cert;
+    private static final char[] PW = "dar".toCharArray();
+
+    /** RSA key + self-signed certificate made once and kept in the app's private storage. */
+    private synchronized void ensureKey() throws Exception {
+        if (key != null) return;
+        java.io.File f = new java.io.File(app.getFilesDir(), "atv.p12");
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        if (f.exists()) {
+            try (InputStream is = new java.io.FileInputStream(f)) {
+                ks.load(is, PW);
+                key = (PrivateKey) ks.getKey(ALIAS, PW);
+                cert = (X509Certificate) ks.getCertificate(ALIAS);
+                if (key != null && cert != null) return;
+            } catch (Exception ignored) { }
+        }
+        KeyPairGenerator g = KeyPairGenerator.getInstance("RSA");
+        g.initialize(2048);
+        java.security.KeyPair kp = g.generateKeyPair();
+        cert = selfSigned(kp);
+        key = kp.getPrivate();
+        ks.load(null, PW);
+        ks.setKeyEntry(ALIAS, key, PW, new Certificate[]{cert});
+        try (OutputStream os = new java.io.FileOutputStream(f)) {
+            ks.store(os, PW);
+        }
     }
 
-    private void ensureKey() throws Exception {
-        if (ks().containsAlias(ALIAS)) return;
-        Calendar from = Calendar.getInstance(), to = Calendar.getInstance();
-        from.add(Calendar.DAY_OF_YEAR, -1);
-        to.add(Calendar.YEAR, 20);
-        KeyPairGenerator g = KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, "AndroidKeyStore");
-        g.initialize(new KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_SIGN | KeyProperties.PURPOSE_DECRYPT)
-                .setKeySize(2048)
-                .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA1, KeyProperties.DIGEST_SHA256,
-                        KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
-                .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE, KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
-                .setCertificateSubject(new X500Principal("CN=atvremote"))
-                .setCertificateSerialNumber(BigInteger.valueOf(System.currentTimeMillis()))
-                .setCertificateNotBefore(from.getTime())
-                .setCertificateNotAfter(to.getTime())
-                .build());
-        g.generateKeyPair();
+    private static X509Certificate selfSigned(java.security.KeyPair kp) throws Exception {
+        byte[] sha256Rsa = der(0x30, cat(der(0x06, new byte[]{0x2a, (byte) 0x86, 0x48, (byte) 0x86, (byte) 0xf7, 0x0d, 0x01, 0x01, 0x0b}), der(0x05, new byte[0])));
+        byte[] name = der(0x30, der(0x31, der(0x30, cat(der(0x06, new byte[]{0x55, 0x04, 0x03}), der(0x0c, "atvremote".getBytes("UTF-8"))))));
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyMMddHHmmss'Z'", java.util.Locale.US);
+        fmt.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+        long now = System.currentTimeMillis();
+        byte[] validity = der(0x30, cat(der(0x17, fmt.format(new java.util.Date(now - 86400000L)).getBytes("US-ASCII")),
+                der(0x17, fmt.format(new java.util.Date(now + 3650L * 86400000L)).getBytes("US-ASCII"))));
+        byte[] tbs = der(0x30, cat(
+                der(0xa0, der(0x02, new byte[]{2})),
+                der(0x02, BigInteger.valueOf(now).toByteArray()),
+                sha256Rsa, name, validity, name,
+                kp.getPublic().getEncoded()));
+        java.security.Signature sg = java.security.Signature.getInstance("SHA256withRSA");
+        sg.initSign(kp.getPrivate());
+        sg.update(tbs);
+        byte[] sig = sg.sign();
+        byte[] bits = new byte[sig.length + 1];
+        System.arraycopy(sig, 0, bits, 1, sig.length);
+        byte[] certDer = der(0x30, cat(tbs, sha256Rsa, der(0x03, bits)));
+        return (X509Certificate) java.security.cert.CertificateFactory.getInstance("X.509")
+                .generateCertificate(new java.io.ByteArrayInputStream(certDer));
+    }
+
+    private static byte[] der(int tag, byte[] v) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        o.write(tag);
+        int n = v.length;
+        if (n < 128) o.write(n);
+        else if (n < 256) { o.write(0x81); o.write(n); }
+        else if (n < 65536) { o.write(0x82); o.write(n >> 8); o.write(n & 0xff); }
+        else { o.write(0x83); o.write(n >> 16); o.write((n >> 8) & 0xff); o.write(n & 0xff); }
+        o.write(v, 0, n);
+        return o.toByteArray();
+    }
+
+    private static byte[] cat(byte[]... parts) {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        for (byte[] p : parts) o.write(p, 0, p.length);
+        return o.toByteArray();
     }
 
     private X509Certificate myCert() throws Exception {
-        return (X509Certificate) ks().getCertificate(ALIAS);
+        ensureKey();
+        return cert;
     }
 
     private SSLSocket connect(int port) throws Exception {
         ensureKey();
-        final KeyStore ks = ks();
-        final PrivateKey key = (PrivateKey) ks.getKey(ALIAS, null);
-        final X509Certificate cert = (X509Certificate) ks.getCertificate(ALIAS);
+        final PrivateKey key = this.key;
+        final X509Certificate cert = this.cert;
         X509KeyManager km = new X509KeyManager() {
             public String[] getClientAliases(String t, Principal[] p) { return new String[]{ALIAS}; }
             public String chooseClientAlias(String[] t, Principal[] p, Socket s) { return ALIAS; }
@@ -131,6 +172,7 @@ final class AtvRemote {
         SSLContext ctx = SSLContext.getInstance("TLS");
         ctx.init(new KeyManager[]{km}, new TrustManager[]{tm}, null);
         Exception last = null;
+        StringBuilder why = new StringBuilder();
         List<String> hosts = new ArrayList<>();
         hosts.add("127.0.0.1");
         String ip = RemoteServer.ip();
@@ -145,9 +187,11 @@ final class AtvRemote {
                 return s;
             } catch (Exception e) {
                 last = e;
+                why.append(h).append(':').append(port).append(" → ").append(e.getClass().getSimpleName())
+                        .append(e.getMessage() != null ? " (" + e.getMessage() + ")" : "").append("  ");
             }
         }
-        throw last != null ? last : new IOException("no host");
+        throw new IOException(why.length() > 0 ? why.toString().trim() : "aucune adresse", last);
     }
 
     // ------------------------------------------------------------------ pairing
@@ -155,6 +199,7 @@ final class AtvRemote {
     /** Asks the TV to show a pairing code. */
     synchronized boolean startPairing() {
         if (!supported()) { lastError = "Android 6 minimum"; return false; }
+        if (app == null) { lastError = "Ouvrez Dar Accueil sur la TV"; return false; }
         closePair();
         try {
             pairSock = connect(PAIR_PORT);
@@ -175,7 +220,7 @@ final class AtvRemote {
             }
             lastError = "Réponse inattendue de la TV";
         } catch (Exception e) {
-            lastError = "Service télécommande introuvable : " + e.getClass().getSimpleName();
+            lastError = "Étape association : " + e.getClass().getSimpleName() + " " + (e.getMessage() == null ? "" : e.getMessage());
         }
         closePair();
         return false;
@@ -208,7 +253,7 @@ final class AtvRemote {
             }
             lastError = "La TV a refusé le code";
         } catch (Exception e) {
-            lastError = "Échec : " + e.getClass().getSimpleName();
+            lastError = "Échec du code : " + e.getClass().getSimpleName() + " " + (e.getMessage() == null ? "" : e.getMessage());
             closePair();
         }
         return false;
