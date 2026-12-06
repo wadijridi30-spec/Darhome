@@ -50,7 +50,8 @@ final class AtvRemote {
     private volatile Socket api;
     private volatile OutputStream apiOut;
     private volatile boolean ready, running;
-    private volatile String lastError = "";
+    private volatile String lastError = "", stage = "";
+    String stage() { return stage; }
     private volatile int imeCounter, fieldCounter;
     private Thread loop;
 
@@ -288,7 +289,9 @@ final class AtvRemote {
         while (running) {
             Socket s = null;
             try {
+                stage = "connexion au port 6466";
                 s = connect(API_PORT);
+                stage = "connecté, attente de la TV";
                 s.setSoTimeout(0);
                 api = s;
                 apiOut = s.getOutputStream();
@@ -297,6 +300,7 @@ final class AtvRemote {
                 sslFails = 0;
                 while (running) {
                     Map<Integer, Object> m = PB.parse(read(in));
+                    if (!ready) stage = "reçu " + m.keySet();
                     if (m.containsKey(1)) { // remote_configure
                         Map<Integer, Object> cfg = PB.parse((byte[]) m.get(1));
                         int feats = (int) num(cfg, 1) & FEATURES;
@@ -324,7 +328,7 @@ final class AtvRemote {
                     }
                 }
             } catch (Exception e) {
-                lastError = e.getClass().getSimpleName();
+                lastError = stage + " : " + e.getClass().getSimpleName() + (e.getMessage() != null ? " " + e.getMessage() : "");
                 if (e instanceof javax.net.ssl.SSLException && !ready && ++sslFails >= 3) {
                     // refused three times in a row: the TV forgot us (data cleared), ask for a new pairing
                     prefs().edit().putBoolean("atvPaired", false).apply();

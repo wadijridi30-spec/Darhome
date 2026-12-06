@@ -65,6 +65,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:#8e8e99;ma
   <div id="pairB" hidden><b>Code affiché sur la TV</b><small>6 caractères (chiffres et lettres A-F)</small><input id="pairCode" maxlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false"><button id="pairOk">Valider</button></div>
 </div>
 <p class="perr" id="pairErr" hidden></p>
+<button id="reP" hidden style="width:100%;height:44px;margin:-6px 0 16px;font-size:14px">Refaire l'association</button>
 <div class="full" id="full" hidden>● Contrôle complet actif</div>
 
 <div class="pad">
@@ -154,7 +155,8 @@ function showAtv(j){
   const full=j.paired&&j.ready;
   $("pair").hidden=!j.supported||full||(j.paired&&!j.ready);
   $("full").hidden=!full;$("full").textContent=full?"● Contrôle complet actif":"";
-  if(j.paired&&!j.ready){$("full").hidden=false;$("full").style.color="#ffd60a";$("full").textContent="● Connexion à la TV…"}else $("full").style.color="";
+  if(j.paired&&!j.ready){$("full").hidden=false;$("full").style.color="#ffd60a";$("full").textContent="● Connexion à la TV…";$("pairErr").hidden=!j.why;$("pairErr").textContent=j.why?"Détail : "+j.why:"";$("reP").hidden=false}
+  else{$("full").style.color="";$("reP").hidden=true;if(j.ready)$("pairErr").hidden=true}
   $("kbT").hidden=$("kbf").hidden=!full;$("navAlt").hidden=full;
 }
 function refreshAtv(){atv({a:"status"}).then(showAtv).catch(()=>{})}
@@ -165,6 +167,7 @@ $("pairGo").onclick=()=>{$("pairGo").textContent="Demande à la TV…";perr("");
 $("pairOk").onclick=()=>{const c=$("pairCode").value.trim();if(c.length!==6){toast("6 caractères");return}
   perr("");atv({a:"code",v:c}).then(j=>{if(!j.ok){perr(j.error||"Code refusé");return}
     toast("Associée ✓");$("pairB").hidden=true;$("pairA").hidden=false;$("pairCode").value="";setTimeout(refreshAtv,1500);setTimeout(refreshAtv,4000)}).catch(()=>{})};
+$("reP").onclick=()=>atv({a:"forget"}).then(j=>{showAtv(j);$("pair").hidden=false;$("full").hidden=true;$("reP").hidden=true}).catch(()=>{});
 $("pairCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("pairOk").click()});
 $("kbf").addEventListener("submit",e=>{e.preventDefault();const q=$("kbq").value;if(!q)return;
   api("/api/cmd",{c:"text",q}).then(j=>{if(j.ok)$("kbq").value="";else toast("Placez-vous d'abord dans une case de texte sur la TV")}).catch(()=>{})});

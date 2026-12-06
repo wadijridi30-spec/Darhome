@@ -153,7 +153,7 @@ final class RemoteServer extends Thread {
                     else if ("code".equals(act)) ok = a.finishPairing(qs.get("v"));
                     else if ("forget".equals(act)) a.forget();
                     json(out, "{\"ok\":" + ok + ",\"supported\":" + a.supported() + ",\"paired\":" + a.paired() + ",\"ready\":" + a.ready()
-                            + ",\"error\":" + org.json.JSONObject.quote(ok ? "" : a.error()) + "}");
+                            + ",\"error\":" + org.json.JSONObject.quote(ok ? "" : a.error()) + ",\"why\":" + org.json.JSONObject.quote(a.ready() ? "" : a.stage() + " | " + a.error()) + "}");
                     break;
                 }
                 case "/api/cmd":
