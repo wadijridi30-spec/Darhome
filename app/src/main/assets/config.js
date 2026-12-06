@@ -1,2 +1,3 @@
 // Clé TMDB (lecture seule) pour les nouveautés Netflix, Prime Video, Disney+…
 window.DAR_TMDB="da9ddc0d131ecbb004242e8414b74207";
+window.DAR_YT="AIzaSyAwqU985NAyrzsJU83WshUKmFG6jVHxRg4";
