@@ -256,7 +256,7 @@ const SC_CLA=[
 SC_MOD.forEach(s=>{s.c="moderne";s.pos="bl"});
 SC_CLA.forEach(s=>{s.c="classique";s.pos="bl"});
 const ALL=SC_NEW.concat(SC_MOD,SC_CLA);
-const CATS=[["vnature","Vidéos : Nature & ciel"],["tout","Photos : tout"],["pnature","Photos : Nature"],["pfutur","Photos : Espace & villes"],["pauto","Photos : Voitures"],["anim","Animées : tout"],["auto","Animées : Voitures"],["moderne","Animées : Moderne"],["classique","Animées : Classique"],["nature","Animées : Nature"],["ia","Animées : IA"]];
+const CATS=[["affiches","Affiches : nouveautés films, séries & YouTube"],["vnature","Vidéos : Nature & ciel"],["tout","Photos : tout"],["pnature","Photos : Nature"],["pfutur","Photos : Espace & villes"],["pauto","Photos : Voitures"],["anim","Animées : tout"],["auto","Animées : Voitures"],["moderne","Animées : Moderne"],["classique","Animées : Classique"],["nature","Animées : Nature"],["ia","Animées : IA"]];
 const CATN={nature:"Nature",ia:"IA",auto:"Voitures",moderne:"Moderne",classique:"Classique"};
 
 
@@ -266,6 +266,7 @@ const PH_F={pnature:["Featured_pictures_of_landscapes","Featured_pictures_of_mou
   pauto:["Featured_pictures_of_automobiles"]};
 const PH_N={pnature:"Nature",pfutur:"Espace & villes",pauto:"Voitures"};
 const PH_FB={pnature:"nature",pfutur:"ia",pauto:"auto",tout:"anim"};
+const esc=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const strip=x=>String(x||"").replace(/<[^>]*>/g,"").replace(/\s+/g," ").trim();
 function fetchCat(cat){
   const letters="ABCDEFGHIKLMNOPRSTV",pre=Math.random()<.5?"":letters[Math.floor(Math.random()*letters.length)];
@@ -335,6 +336,7 @@ const CSS=`#darSaver{position:fixed;inset:0;z-index:50;background:#000;display:n
 #darSaver canvas{position:absolute;inset:0;width:100%;height:100%;transition:opacity 1.2s ease}
 #darSaver video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s ease}
 #darSaver .ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform-origin:center;will-change:transform,opacity}
+#darSaver .pt{position:absolute;z-index:1;left:3.2rem;top:2.6rem;max-width:56%;color:#fff;text-shadow:0 .2rem 1.4rem #000a;opacity:0;transition:opacity .8s}#darSaver .pt.on{opacity:1}#darSaver .pt span{font-size:1.2rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#ffffffc8}#darSaver .pt b{display:block;font-size:3.4rem;font-weight:800;line-height:1.08;margin:.4rem 0 .6rem}#darSaver .pt p{margin:0;font-size:1.3rem;line-height:1.4;color:#ffffffd8;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}#darSaver .pt::before{content:"";position:absolute;z-index:-1;left:-3.2rem;top:-2.6rem;width:150%;height:180%;background:radial-gradient(ellipse at top left,#000b,transparent 70%)}
 #darSaver .cr{position:absolute;z-index:1;right:2.6rem;bottom:.6rem;max-width:60rem;font-size:.95rem;color:#ffffff8c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #darSaver::after{content:"";position:absolute;inset:0;background:radial-gradient(70rem 40rem at 0% 100%,#0000008c,transparent 70%);pointer-events:none}
 #darSaver.tl::after{background:radial-gradient(70rem 40rem at 0% 0%,#0000008c,transparent 70%)}
@@ -356,15 +358,15 @@ function build(){
   if(built)return;built=true;
   const s=document.createElement("style");s.textContent=CSS;document.head.appendChild(s);
   root=document.createElement("div");root.id="darSaver";root.setAttribute("aria-hidden","true");
-  root.innerHTML='<canvas></canvas><img class="ph" alt=""><img class="ph" alt=""><video muted playsinline preload="none"></video><video muted playsinline preload="none"></video><div class="cr"></div><div class="ov"><div class="d"></div><div class="c"></div><div class="h"></div><div class="p"></div></div><div class="dots"></div><div class="n"></div>';
+  root.innerHTML='<canvas></canvas><img class="ph" alt=""><img class="ph" alt=""><video muted playsinline preload="none"></video><video muted playsinline preload="none"></video><div class="cr"></div><div class="pt"></div><div class="ov"><div class="d"></div><div class="c"></div><div class="h"></div><div class="p"></div></div><div class="dots"></div><div class="n"></div>';
   document.body.appendChild(root);
   cv=root.querySelector("canvas");cx=cv.getContext("2d");
-  E={d:root.querySelector(".d"),c:root.querySelector(".c"),h:root.querySelector(".h"),p:root.querySelector(".p"),n:root.querySelector(".n"),dots:root.querySelector(".dots"),cr:root.querySelector(".cr"),ph:root.querySelectorAll(".ph"),vd:root.querySelectorAll("video")};
+  E={d:root.querySelector(".d"),c:root.querySelector(".c"),h:root.querySelector(".h"),p:root.querySelector(".p"),n:root.querySelector(".n"),dots:root.querySelector(".dots"),cr:root.querySelector(".cr"),pt:root.querySelector(".pt"),ph:root.querySelectorAll(".ph"),vd:root.querySelectorAll("video")};
   root.addEventListener("click",()=>{if(!API.dream)API.stop()});
   addEventListener("resize",()=>{if(API.on)size()});
 }
 const info=()=>{try{return API.info?API.info()||{}:{}}catch(e){return{}}};
-function getCat(){try{return localStorage.getItem("darsvcat")||"tout"}catch(e){return"tout"}}
+function getCat(){try{if(!localStorage.getItem("darsvaff")){localStorage.setItem("darsvaff","1");localStorage.setItem("darsvcat","affiches")}return localStorage.getItem("darsvcat")||"affiches"}catch(e){return"affiches"}}
 function pick(c){let l=ALL.map((s,i)=>i).filter(i=>c==="anim"||ALL[i].c===c);if(!l.length)l=ALL.map((s,i)=>i);
   for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}
 function size(){const r=ALL[V.i].r;V.w=cv.width=Math.max(64,Math.round(innerWidth*r));V.h=cv.height=Math.max(36,Math.round(innerHeight*r))}
@@ -383,7 +385,17 @@ function text(){
 }
 function keep(on){const tv=window.DarTV;if(tv&&tv.keepOn){try{tv.keepOn(on)}catch(e){}}}
 function stopVids(){if(!E.vd)return;E.vd.forEach(v=>{try{v.pause()}catch(e){}v.style.opacity=0;v.removeAttribute("src");try{v.load()}catch(e){}})}
-function startVideos(){
+function startPosters(){
+  clearTimeout(V.phT);stopVids();V.mode="ph";V.fb="anim";cv.style.display="none";V.errs=0;V.flip=0;
+  E.dots.innerHTML="";E.n.textContent="Affiches · Nouveautés";E.cr.textContent="Chargement des affiches…";root.className="on bl";
+  const src=window.DarX&&DarX.allNews?DarX.allNews():Promise.resolve([]);
+  src.then(list=>{if(!API.on||V.mode!=="ph")return;
+    const it=list.filter(x=>x.a).map(x=>({u:x.a,f:x.f,t:x.t,d:x.d,app:x.app,s:x.s}));
+    if(!it.length){startPhotos("tout");return}
+    for(let i=it.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[it[i],it[j]]=[it[j],it[i]]}
+    V.ph=it;V.pi=0;showNext()}).catch(()=>{if(API.on)startPhotos("tout")});
+}
+function startVideos(){if(E.pt)E.pt.classList.remove("on");
   clearTimeout(V.phT);V.mode="vd";V.errs=0;V.flip=0;cv.style.display="none";E.ph.forEach(x=>{x.style.opacity=0});
   E.dots.innerHTML="";E.n.textContent="Vidéos · Nature & ciel";E.cr.textContent="Chargement des vidéos…";root.className="on bl";
   loadVids().then(it=>{if(!API.on||V.mode!=="vd")return;if(!it.length){startPhotos("pnature");return}
@@ -402,13 +414,13 @@ function nextVid(){
   a.muted=true;a.preload="auto";a.src=it.u;try{a.load()}catch(e){}
   V.phT=setTimeout(fail,15000);
 }
-function startCanvas(c){
+function startCanvas(c){if(E.pt)E.pt.classList.remove("on");
   clearTimeout(V.phT);stopVids();V.mode="cv";E.ph.forEach(x=>{x.style.opacity=0});E.cr.textContent="";cv.style.display="block";
   V.list=pick(c);V.k=0;V.i=V.list[0];V.since=0;V.last=0;V.t0=performance.now();V.st={};
   size();dots();cv.style.opacity=1;root.classList.add("on");cancelAnimationFrame(V.raf);V.raf=requestAnimationFrame(frame);
 }
 function startPhotos(c){
-  clearTimeout(V.phT);stopVids();V.mode="ph";V.fb=PH_FB[c]||"anim";cv.style.display="none";V.errs=0;V.flip=0;
+  if(E.pt)E.pt.classList.remove("on");clearTimeout(V.phT);stopVids();V.mode="ph";V.fb=PH_FB[c]||"anim";cv.style.display="none";V.errs=0;V.flip=0;
   E.dots.innerHTML="";E.n.textContent="Photos · "+(c==="tout"?"Nature, espace et voitures":PH_N[c]);E.cr.textContent="Chargement des photos…";root.className="on bl";
   const fams=c==="tout"?["pnature","pfutur","pauto"]:[c];
   Promise.all(fams.map(loadFam)).then(arrs=>{if(!API.on||V.mode!=="ph")return;const it=[].concat(...arrs);
@@ -424,8 +436,10 @@ function showNext(){
     const dx=((Math.random()-.5)*4).toFixed(2),dy=((Math.random()-.5)*3).toFixed(2);
     a.style.transition="none";a.src=it.u;a.style.opacity=0;a.style.transform="scale(1.14) translate("+dx+"%,"+dy+"%)";void a.offsetWidth;
     a.style.transition="transform 24s linear, opacity 1.6s ease";a.style.transform="scale(1.02) translate("+(-dx)+"%,"+(-dy)+"%)";a.style.opacity=1;b.style.opacity=0;
-    E.cr.textContent="Photo : "+it.a+" · "+it.l+" · Wikimedia Commons";V.errs=0;V.phT=setTimeout(showNext,20000)};
-  im.onerror=()=>{if(!API.on||V.mode!=="ph")return;if(++V.errs>4)startCanvas(V.fb);else V.phT=setTimeout(showNext,300)};
+    if(it.t){E.cr.textContent=it.s||"";E.pt.innerHTML="<span>"+(it.app==="YouTube"?"Tendances sur YouTube":"Nouveauté sur "+esc(it.app||""))+"</span><b>"+esc(it.t)+"</b><p>"+esc((it.d||"").slice(0,170))+"</p>";E.pt.classList.add("on")}
+    else{E.pt.classList.remove("on");E.cr.textContent="Photo : "+it.a+" · "+it.l+" · Wikimedia Commons"}
+    V.errs=0;V.phT=setTimeout(showNext,it.t?12000:20000)};
+  im.onerror=()=>{if(!API.on||V.mode!=="ph")return;if(it.f&&!it.ff){it.ff=1;it.u=it.f;V.pi--;V.phT=setTimeout(showNext,50);return}if(++V.errs>4)startCanvas(V.fb);else V.phT=setTimeout(showNext,300)};
   im.src=it.u;
 }
 const API={
@@ -437,7 +451,7 @@ const API={
   catName(){const c=getCat();return(CATS.find(x=>x[0]===c)||CATS[0])[1]},
   start(){
     if(API.on)return;build();API.on=true;V.started=Date.now();V.released=false;keep(true);
-    const c=getCat();if(c==="vnature")startVideos();else if(c==="tout"||c[0]==="p")startPhotos(c);else startCanvas(c);
+    const c=getCat();if(c==="affiches")startPosters();else if(c==="vnature")startVideos();else if(c==="tout"||c[0]==="p")startPhotos(c);else startCanvas(c);
     text();V.timer=setInterval(text,1000);
   },
   stop(){
