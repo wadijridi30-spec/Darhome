@@ -331,6 +331,7 @@ function loadApps(){
     else out=SAMPLE.slice(0,7).map(a=>a.pkg);
     S.pins=out.slice(0,7);
   }
+  if(TV)DarShared.seedWeb(S,APPS,9);
   renderApps();
 }
 function tileHtml(a,extra){return'<button class="tile f" type="button" data-pkg="'+esc(a.pkg)+'"><span class="art'+(extra||"")+'" style="background:'+(a.c||hue(a.label))+'"><b>'+esc(a.label.trim().charAt(0))+'</b><img alt="" hidden></span><span class="tl">'+esc(a.label)+"</span></button>"}

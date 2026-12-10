@@ -361,6 +361,7 @@ function loadApps(){
     else out=SAMPLE.slice(0,10).map(a=>a.pkg);
     S.pins=out.slice(0,10);
   }
+  if(TV)DarShared.seedWeb(S,APPS,12);
   renderRow();renderRecents();
 }
 const TODAY_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
@@ -413,7 +414,7 @@ function hero(soft){
   const a=APPS.find(x=>x.pkg===cur);if(!a)return;const r=art(cur);
   $("ttl").textContent=a.label;$("ttlSub").innerHTML="Appuyez sur <b>OK</b> pour ouvrir";
   H.style.background=r.col||a.c||"";
-  H.innerHTML=(r.ban?'<img class="hb" alt="" src="'+r.ban+'">':r.ico?'<img class="hi" alt="" src="'+r.ico+'">':"")+'<div class="hg"></div><div class="hc"><div><b>'+esc(a.label)+'</b><br><span>Application installée</span></div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>';
+  H.innerHTML=(r.ban?'<img class="hb" alt="" src="'+r.ban+'">':r.ico?'<img class="hi" alt="" src="'+r.ico+'">':"")+'<div class="hg"></div><div class="hc"><div><b>'+esc(a.label)+'</b><br><span>'+(a.web?"Site web · navigateur intégré":"Application installée")+'</span></div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>';
   const src=r.ban||r.ico;if(src)blurUrl(src,setBg);else setBg("");
   H.classList.remove("f","prog","amb");H.removeAttribute("tabindex");clearInterval(PR.t);clearInterval(AM.t);
   const pkg=cur;setTimeout(()=>{showProgs(pkg);ambiance(pkg);showNews(pkg)},180);
@@ -431,7 +432,7 @@ const THEMES=[
  ["youtube",/youtube|twitch|tiktok|vimeo|dailymotion/,["video camera","recording studio","film camera","concert stage lights","photographer camera"]],
  ["arabe",/shahid|osn|starz|watch.?it|tod|mbc|aljazeera|al.?jazeera|alarabiya|tunisna|elhiwar|attessia|wataniya|tunisie|aflam/,["Dubai skyline night","Sidi Bou Said","Medina of Tunis","Cairo at night","Arabic coffee"]],
  ["info",/news|info|actu|cnn|bbc|france ?24|euronews|sky/,["newspapers","television studio","city skyline night","press conference"]],
- ["cinema",/netflix|prime|amazon|disney|hbo|max|apple ?tv|mubi|plex|kodi|vlc|iptv|smarters|tivimate|stremio|film|movie|cinema|video|crunchyroll|paramount|canal/,["cinema auditorium","movie theater","film projector","popcorn","film set camera","theatre red curtain"]]
+ ["cinema",/netflix|prime|amazon|disney|hbo|max|apple ?tv|mubi|plex|kodi|vlc|iptv|smarters|tivimate|stremio|film|movie|cinema|video|crunchyroll|paramount|canal|qrmzi|dizi|turk/,["cinema auditorium","movie theater","film projector","popcorn","film set camera","theatre red curtain"]]
 ];
 function themeOf(a){const s=((a.pkg||"")+" "+(a.label||"")).toLowerCase();return THEMES.find(t=>t[1].test(s))||null}
 const HPICS=[["app","Selon l'application"],["mix","Tout (nature, espace, voitures)"],["pnature","Nature"],["pfutur","Espace & villes"],["pauto","Voitures de luxe"],["off","Logo seul"]];
@@ -667,7 +668,7 @@ function appMenu(pkg){
   const rm=!TV||!TV.canRemove||TV.canRemove(pkg);
   const opts=[["open","Ouvrir"],[pinned?"unpin":"pin",pinned?"Retirer de l'accueil":"Ajouter à l'accueil"]];
   if(pinned&&i>0)opts.push(["left","◀ Déplacer à gauche"]);if(pinned&&i<S.pins.length-1)opts.push(["right","Déplacer à droite ▶"]);
-  opts.push(["close","Fermer l'appli"]);opts.push(["info","Infos de l'appli"]);if(rm)opts.push(["del","Désinstaller"]);
+  const web=/^web:/.test(pkg);if(!web){opts.push(["close","Fermer l'appli"]);opts.push(["info","Infos de l'appli"])}if(rm)opts.push(["del",web?"Supprimer le raccourci":"Désinstaller"]);
   if(isOpen())closeModal();
   openModal("<h2>"+esc(a.label)+'</h2><div class="cgrid" id="am">'+opts.map(o=>'<button type="button" class="opt f" data-v="'+o[0]+'">'+o[1]+"</button>").join("")+"</div>"+(rm?"":'<p class="mhint">Appli installée avec la TV : elle ne peut pas être désinstallée, seulement désactivée dans « Infos de l\'appli ».</p>'),box=>{
     box.querySelector("#am").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;closeModal();

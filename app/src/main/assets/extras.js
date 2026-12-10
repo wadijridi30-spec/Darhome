@@ -77,7 +77,7 @@ const THEMES=[
  ["coran",/quran|coran|islam|muslim|athan|adhan|azan|prayer|mosque|hadith|salat/,["mosque interior","Great Mosque of Kairouan","mosque dome","Islamic architecture","Masjid al-Haram"]],
  ["jeux",/game|jeux|xbox|playstation|steam|nvidia|geforce|arcade|asphalt/,["video game controller","arcade games","esports","gaming setup"]],
  ["arabe",/shahid|osn|starz|watch.?it|tod|mbc|aljazeera|al.?jazeera|alarabiya|tunisna|elhiwar|attessia|wataniya|tunisie|aflam/,["Dubai skyline night","Sidi Bou Said","Medina of Tunis","Cairo at night","Arabic coffee"]],
- ["cinema",/netflix|prime|amazon|disney|hbo|max|apple ?tv|mubi|plex|kodi|vlc|iptv|smarters|tivimate|stremio|film|movie|cinema|video|crunchyroll|paramount|canal|iqiyi|viu|weyyak/,["cinema auditorium","movie theater","film projector","popcorn","film set camera","theatre red curtain"]]
+ ["cinema",/netflix|prime|amazon|disney|hbo|max|apple ?tv|mubi|plex|kodi|vlc|iptv|smarters|tivimate|stremio|film|movie|cinema|video|crunchyroll|paramount|canal|qrmzi|dizi|turk|iqiyi|viu|weyyak/,["cinema auditorium","movie theater","film projector","popcorn","film set camera","theatre red curtain"]]
 ];
 function photosForApp(a){
   const SV=window.DarSaver;if(!SV)return Promise.resolve([]);
@@ -163,7 +163,7 @@ function appMenu(pkg){
   const max=A.max||9,i=S.pins.indexOf(pkg),pinned=i>=0,rm=!TV||!TV.canRemove||TV.canRemove(pkg);
   const o=[["open",T("open")],[pinned?"unpin":"pin",T(pinned?"unpin":"pin")]];
   if(pinned&&i>0)o.push(["left",T("left")]);if(pinned&&i<S.pins.length-1)o.push(["right",T("right")]);
-  o.push(["close",T("close")],["info",T("info")]);if(rm)o.push(["del",T("del")]);
+  const web=/^web:/.test(pkg);if(!web)o.push(["close",T("close")],["info",T("info")]);if(rm)o.push(["del",web?(A.ar?"احذف الاختصار":"Supprimer le raccourci"):T("del")]);
   if(A.isOpen())A.closeModal();
   A.openModal("<h2>"+esc(a.label)+'</h2><div class="cgrid" id="dxm">'+o.map(x=>'<button type="button" class="opt f" data-v="'+x[0]+'">'+x[1]+"</button>").join("")+"</div>"+(rm?"":'<p style="margin-top:1rem;opacity:.7">'+T("sys")+"</p>"),box=>{
     box.querySelector("#dxm").addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(!b)return;const v=b.dataset.v;A.closeModal();

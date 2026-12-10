@@ -194,6 +194,32 @@ public class MainActivity extends Activity {
     }
 
     /** Methods the page can call as DarTV.apps(), DarTV.banner(pkg), DarTV.icon(pkg), DarTV.open(pkg), DarTV.settings(), DarTV.keepOn(b). */
+    // ---- web shortcuts ----
+    private JSONArray webs() {
+        android.content.SharedPreferences sp = getSharedPreferences("dar", MODE_PRIVATE);
+        if (!sp.contains("webs")) { // first shortcut, asked by the family
+            sp.edit().putString("webs", "[{\"u\":\"https://www.qrmzi.tv/\",\"label\":\"Qrmzi\"}]").apply();
+        }
+        try { return new JSONArray(sp.getString("webs", "[]")); } catch (Exception e) { return new JSONArray(); }
+    }
+
+    /** picture of a web shortcut: assets/webicons/<host>.png (square) or <host>_b.png (16:9) */
+    private String webArt(String pkg, boolean wide) {
+        try {
+            String host = Uri.parse(pkg.substring(4)).getHost();
+            String name = "webicons/" + host + (wide ? "_b" : "") + ".png";
+            java.io.InputStream is = getAssets().open(name);
+            ByteArrayOutputStream b = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) > 0) b.write(buf, 0, n);
+            is.close();
+            return "data:image/png;base64," + Base64.encodeToString(b.toByteArray(), Base64.NO_WRAP);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     // ---- used by the updater ----
     void rJs(final String js) {
         runOnUiThread(new Runnable() {
@@ -357,6 +383,18 @@ public class MainActivity extends Activity {
                     } catch (Exception ignored) { }
                 }
             }
+            // web shortcuts ("web:" + address), shown like apps
+            JSONArray ws = webs();
+            for (int i = 0; i < ws.length(); i++) {
+                try {
+                    JSONObject w = ws.getJSONObject(i);
+                    JSONObject o = new JSONObject();
+                    o.put("pkg", "web:" + w.getString("u"));
+                    o.put("label", w.optString("label", Uri.parse(w.getString("u")).getHost()));
+                    o.put("web", true);
+                    arr.put(o);
+                } catch (Exception ignored) { }
+            }
             appsJson = arr.toString();
             appsAt = SystemClock.elapsedRealtime();
             return appsJson;
@@ -366,6 +404,7 @@ public class MainActivity extends Activity {
         public String banner(String pkg) {
             String key = "b:" + pkg, c = ART.get(key);
             if (c != null) return c;
+            if (pkg.startsWith("web:")) { c = webArt(pkg, true); ART.put(key, c); return c; }
             PackageManager pm = getPackageManager();
             Drawable d = null;
             try {
@@ -388,6 +427,7 @@ public class MainActivity extends Activity {
         public String icon(String pkg) {
             String key = "i:" + pkg, c = ART.get(key);
             if (c != null) return c;
+            if (pkg.startsWith("web:")) { c = webArt(pkg, false); ART.put(key, c); return c; }
             String r;
             try {
                 r = toDataUrl(getPackageManager().getApplicationIcon(pkg), 160, 160);
@@ -403,6 +443,10 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    if (pkg.startsWith("web:")) {
+                        startActivity(new Intent(MainActivity.this, WebActivity.class).putExtra("url", pkg.substring(4)));
+                        return;
+                    }
                     PackageManager pm = getPackageManager();
                     Intent i = pm.getLeanbackLaunchIntentForPackage(pkg);
                     if (i == null) i = pm.getLaunchIntentForPackage(pkg);
@@ -582,6 +626,7 @@ public class MainActivity extends Activity {
         /** Closes an app that runs in the background (the one on screen is never touched). */
         @JavascriptInterface
         public void close(String pkg) {
+            if (pkg.startsWith("web:")) return;
             try {
                 ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).killBackgroundProcesses(pkg);
             } catch (Exception ignored) { }
@@ -612,6 +657,17 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void uninstall(final String pkg) {
+            if (pkg.startsWith("web:")) { // a web shortcut: just forget it
+                JSONArray a = webs(), n = new JSONArray();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject w = a.optJSONObject(i);
+                    if (w != null && !pkg.equals("web:" + w.optString("u"))) n.put(w);
+                }
+                getSharedPreferences("dar", MODE_PRIVATE).edit().putString("webs", n.toString()).apply();
+                appsJson = null;
+                rJs("location.reload()");
+                return;
+            }
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -626,6 +682,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void appInfo(final String pkg) {
+            if (pkg.startsWith("web:")) return;
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
@@ -639,6 +696,7 @@ public class MainActivity extends Activity {
         /** false for apps that came with the TV (they can only be disabled from the TV settings). */
         @JavascriptInterface
         public boolean canRemove(String pkg) {
+            if (pkg.startsWith("web:")) return true;
             try {
                 ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
                 return (ai.flags & ApplicationInfo.FLAG_SYSTEM) == 0 || (ai.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
