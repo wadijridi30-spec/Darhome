@@ -92,6 +92,9 @@ button,input{font:inherit;color:inherit}
 .hero.prog.f:focus{transform:scale(1.03);box-shadow:0 0 0 .3rem #fff,0 2.4rem 5rem -2rem #000}
 .hero .pt{font-size:1.15rem;font-weight:600;color:#ffffffcc}
 .pdots{position:absolute;right:2.2rem;top:1.6rem;display:flex;gap:.4rem}
+.hero .pvbg{display:none}
+.hero.portr .pvbg{display:block;position:absolute;left:0;top:0;width:10%;height:10%;object-fit:cover;filter:blur(2.5px) brightness(.45);transform-origin:0 0;transform:scale(10.2)}
+.hero.portr img.hb.pv{object-fit:contain;object-position:86% center}
 .hero .aph{position:absolute;inset:0;overflow:hidden}
 .hero .aph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.4s ease;will-change:opacity,transform}
 .hero .aph img.on{opacity:1;animation:kb 9s linear both}
@@ -479,7 +482,8 @@ function showProgs(pkg,given,label){
 }
 function drawProg(){
   const H=$("hero"),p=PR.list[PR.i],src=posterSrc(p.a),a=APPS.find(x=>x.pkg===PR.pkg);if(!src)return;
-  H.innerHTML='<img class="hb pv" alt="" src="'+esc(src)+'"'+(p.f?' data-f="'+esc(p.f)+'" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=\'\'}"':"")+'><div class="hg"></div><div class="hc"><div><span class="pt">'+(p.w?"Reprendre · ":"")+esc(a?a.label:"")+'</span><br><b>'+esc(p.t)+"</b>"+(p.d?'<br><span>'+esc(p.d.slice(0,90))+"</span>":"")+'</div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>'+
+  H.classList.remove("portr");
+  H.innerHTML='<img class="pvbg" alt="" src="'+esc(src)+'"><img class="hb pv" alt="" onload="if(this.naturalHeight>this.naturalWidth*.9)this.parentNode.classList.add(\'portr\')" src="'+esc(src)+'"'+(p.f?' data-f="'+esc(p.f)+'" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=\'\'}"':"")+'><div class="hg"></div><div class="hc"><div><span class="pt">'+(p.w?"Reprendre · ":"")+esc(a?a.label:"")+'</span><br><b>'+esc(p.t)+"</b>"+(p.d?'<br><span>'+esc(p.d.slice(0,90))+"</span>":"")+'</div><span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg></span></div>'+
     (p.s?'<div class="acr" style="top:auto;bottom:.6rem">'+esc(p.s)+"</div>":"")+(PR.list.length>1?'<div class="pdots">'+PR.list.map((x,k)=>'<i class="'+(k===PR.i?"on":"")+'"></i>').join("")+"</div>":"");
   if(/^data:/.test(src))setBg(src); // remote posters: keep the light background of the app (no costly blur)
 }

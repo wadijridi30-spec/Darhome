@@ -359,6 +359,18 @@ public class MainActivity extends Activity {
             }).start();
         }
 
+        /** latest posts of a web shortcut, answered later with window.darWebNews(cb, list) */
+        @JavascriptInterface
+        public void webNews(final String url, final String cb) {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String r = WebNews.fetch(url);
+                    rJs("window.darWebNews&&darWebNews(" + JSONObject.quote(cb) + "," + r + ")");
+                }
+            }, "dar-webnews").start();
+        }
+
         @JavascriptInterface
         public String apps() {
             // reuse the list for a minute: coming back home stays instant
@@ -518,6 +530,10 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
+                    if (intentUri != null && intentUri.startsWith("web:")) { // a post of a web shortcut
+                        startActivity(new Intent(MainActivity.this, WebActivity.class).putExtra("url", intentUri.substring(4)));
+                        return;
+                    }
                     try {
                         Intent i = Intent.parseUri(intentUri, Intent.URI_INTENT_SCHEME);
                         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

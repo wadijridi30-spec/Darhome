@@ -68,7 +68,21 @@ function resolveKind(a){
     let m=list.find(x=>norm(x.n)===ln)||list.filter(x=>{const n=norm(x.n);return n.indexOf(ln)===0||ln.indexOf(n)===0&&n.length>=3}).sort((x,y)=>x.n.length-y.n.length)[0];
     return m?{k:"tm",id:m.id,key:"tm_"+m.id,pkg:a.pkg,app:a.label,regs:m.regs}:null});
 }
-function newsForApp(a){return resolveKind(a).then(newsOf).catch(()=>[])}
+/* latest posts of a web shortcut (the TV reads the site), refreshed every hour */
+const WCB={};let wid=0;
+window.darWebNews=(id,list)=>{const f=WCB[id];delete WCB[id];if(f)f(Array.isArray(list)?list:[])};
+function webNewsOf(a){
+  const url=a.pkg.slice(4),ck="darwn_"+url.replace(/[^a-z0-9]/gi,"");let c=null;try{c=JSONON(localStorage.getItem(ck))}catch(e){}
+  const map=l=>l.filter(x=>x.a&&x.t).map(x=>{const t=String(x.t).replace(/قرمزي|موعدنا الليلة/g,"").replace(/\s+/g," ").trim();
+    const ep=t.match(/(.*?)\s*(الحلقة\s*\d+.*)$/);return{t:ep?ep[1]:t,d:ep?ep[2]:"",a:x.a,i:"web:"+x.u,w:false,s:a.label}});
+  if(c&&c.list&&c.list.length&&Date.now()-c.at<3600e3)return Promise.resolve(map(c.list));
+  if(!(TV&&TV.webNews))return Promise.resolve([]);
+  const p=new Promise(res=>{const id="w"+(++wid);WCB[id]=res;try{TV.webNews(url,id)}catch(e){delete WCB[id];res([])}setTimeout(()=>{if(WCB[id]){delete WCB[id];res([])}},25000)})
+    .then(l=>{if(l.length)try{localStorage.setItem(ck,JSON.stringify({at:Date.now(),list:l}))}catch(e){}return map(l)});
+  return c&&c.list&&c.list.length?(p.catch(()=>{}),Promise.resolve(map(c.list))):p;
+}
+const JSONON=x=>x?JSON.parse(x):null;
+function newsForApp(a){if(/^web:/.test(a.pkg))return webNewsOf(a).catch(()=>[]);return resolveKind(a).then(newsOf).catch(()=>[])}
 /* real photos that match the app (same themes as the Cinéma style) */
 const THEMES=[
  ["sport",/bein|sport|kooora|dazn|foot|espn|eurosport|fifa|ssc|alkass|yalla/,["football stadium","football match","stadium night lights","basketball game","tennis court"]],
@@ -118,6 +132,8 @@ function shelfCss(r){
   '#darShelf .dots{position:absolute;right:2rem;top:1.6rem;display:flex;gap:.4rem}#darShelf .dots i{width:.6rem;height:.6rem;border-radius:50%;background:#ffffff66}#darShelf .dots i.on{width:1.6rem;border-radius:99rem;background:#fff}'+
   (r.rtl?'#darShelf .pv{right:auto;left:0;-webkit-mask-image:linear-gradient(270deg,transparent 0,#000 24%);mask-image:linear-gradient(270deg,transparent 0,#000 24%)}#darShelf .g{background:linear-gradient(270deg,#000a 0%,#0005 40%,transparent 62%)}#darShelf .tx{left:auto;right:2.6rem;text-align:right}#darShelf .src{right:auto;left:2rem}#darShelf .dots{right:auto;left:2rem}':"")+
   '.lite #darShelf .bg{filter:brightness(.4)}'+
+  '#darShelf .ly.port .pv{aspect-ratio:auto;width:auto;height:88%;top:6%;right:3%;max-width:40%;object-fit:contain;-webkit-mask-image:none;mask-image:none;border-radius:1rem;box-shadow:0 1rem 2.4rem #000a}'+
+  (r.rtl?'#darShelf .ly.port .pv{right:auto;left:3%}':"")+
   '.lite #darShelf,.lite #darShelf .ly{transition-duration:.15s}';
   document.head.appendChild(s);
   SH.el=document.createElement("div");SH.el.id="darShelf";SH.el.setAttribute("aria-hidden","true");
@@ -139,8 +155,8 @@ function shelfFor(pkg){
 }
 function shelfDraw(first){
   const p=SH.list[SH.i],lys=SH.el.querySelectorAll(".ly"),ly=lys[SH.i%2],old=lys[1-SH.i%2],ar=A.ar,im=ly.querySelector(".pv"),bg=ly.querySelector(".bg");
-  const show=()=>{bg.src=im.src;ly.classList.add("on");old.classList.remove("on");
-    SH.el.querySelector(".k").textContent=p.ph?(ar?"اضغط OK باش تحلّ":"Appuyez sur OK pour ouvrir"):(ar?(SH.app==="YouTube"?"الرائج على YouTube":"جديد على "+SH.app):(SH.app==="YouTube"?"Tendances sur YouTube":"Nouveautés sur "+SH.app));
+  const show=()=>{bg.src=im.src;ly.classList.toggle("port",im.naturalHeight>im.naturalWidth*.9);ly.classList.add("on");old.classList.remove("on");
+    SH.el.querySelector(".k").textContent=/^web:/.test(SH.pkg)&&!p.ph?(ar?"جديد على "+SH.app:"Nouveautés sur "+SH.app):p.ph?(ar?"اضغط OK باش تحلّ":"Appuyez sur OK pour ouvrir"):(ar?(SH.app==="YouTube"?"الرائج على YouTube":"جديد على "+SH.app):(SH.app==="YouTube"?"Tendances sur YouTube":"Nouveautés sur "+SH.app));
     SH.el.querySelector(".tt").textContent=p.t;SH.el.querySelector(".d").textContent=(p.d||"").slice(0,140);
     SH.el.querySelector(".src").textContent=p.s||"";
     SH.el.querySelector(".dots").innerHTML=SH.list.length>1?SH.list.map((x,k)=>'<i class="'+(k===SH.i?"on":"")+'"></i>').join(""):""};
